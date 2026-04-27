@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A键专项测试</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .test-area {
+      background: #1a1a24;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 500px;
+    }
+    h2 {
+      color: #00ffc2;
+      margin-bottom: 20px;
+    }
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 80px);
+      gap: 10px;
+      margin: 20px auto;
+    }
+    .key-btn {
+      width: 80px;
+      height: 80px;
+      background: #2a2a3a;
+      border: 2px solid #3a3a4a;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 24px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .key-btn.active {
+      background: #00ffc2;
+      color: #0a0a0f;
+      transform: scale(0.95);
+      box-shadow: 0 0 20px rgba(0, 255, 194, 0.5);
+    }
+    .log {
+      background: #050508;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+      font-family: monospace;
+      font-size: 14px;
+      text-align: left;
+      max-height: 200px;
+      overflow-y: auto;
+      width: 100%;
+    }
+    .log-entry {
+      padding: 5px;
+      margin: 3px 0;
+      border-radius: 4px;
+    }
+    .log-entry.success {
+      background: rgba(0, 255, 194, 0.2);
+      color: #00ffc2;
+    }
+    .log-entry.error {
+      background: rgba(255, 71, 87, 0.2);
+      color: #ff4757;
+    }
+    .log-entry.browser {
+      background: rgba(255, 193, 7, 0.2);
+      color: #ffd700;
+    }
+    .instructions {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 20px 0;
+      text-align: left;
+      border-left: 4px solid #ffd700;
+    }
+    .instructions h3 {
+      color: #ffd700;
+      margin-bottom: 10px;
+    }
+    .instructions ul {
+      margin-left: 20px;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="test-area">
+    <h2>🔍 A键专项测试</h2>
+    
+    <div class="instructions">
+      <h3>测试说明：</h3>
+      <ul>
+        <li>A键（左移）经常被浏览器占用</li>
+        <li>可能原因：浏览器快捷键、输入法、系统设置</li>
+        <li>请依次点击测试每个键</li>
+      </ul>
+    </div>
+    
+    <div class="key-grid">
+      <div class="key-btn" id="key-w">W<br><small>上</small></div>
+      <div class="key-btn" id="key-a">A<br><small>左</small></div>
+      <div class="key-btn" id="key-s">S<br><small>下</small></div>
+      <div></div>
+      <div class="key-btn" id="key-d">D<br><small>右</small></div>
+      <div></div>
+      <div class="key-btn" id="key-up">↑<br><small>上</small></div>
+      <div class="key-btn" id="key-left">←<br><small>左</small></div>
+      <div class="key-btn" id="key-down">↓<br><small>下</small></div>
+      <div></div>
+      <div class="key-btn" id="key-right">→<br><small>右</small></div>
+      <div></div>
+    </div>
+    
+    <button id="focusBtn" style="background: linear-gradient(135deg, #00ffc2, #00d4a0); 
+           color: #0a0a0f; border: none; padding: 12px 24px; font-size: 14px; 
+           font-weight: bold; border-radius: 6px; cursor: pointer; margin: 10px;">
+      🎯 点击此处获取焦点
+    </button>
+    
+    <button id="testAllBtn" style="background: #2a2a3a; color: #00ffc2; 
+           border: 1px solid #00ffc2; padding: 12px 24px; font-size: 14px; 
+           font-weight: bold; border-radius: 6px; cursor: pointer; margin: 10px;">
+      🔄 测试所有键
+    </button>
+    
+    <div class="log" id="log">
+      <div class="log-entry" style="background: rgba(0, 255, 194, 0.1);">
+        请在下方点击获取焦点后，按下各个键测试...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const log = document.getElementById('log');
+    const focusBtn = document.getElementById('focusBtn');
+    
+    // 记录按下的键
+    const pressedKeys = new Set();
+    
+    // 添加日志
+    function addLog(message, type = 'info') {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+      
+      console.log(`[KeyTest] ${message}`);
+    }
+    
+    // 高亮键
+    function highlightKey(key) {
+      const keyId = key.toLowerCase();
+      const keyMap = {
+        'w': 'key-w', 'arrowup': 'key-up',
+        'a': 'key-a', 'arrowleft': 'key-left',
+        's': 'key-s', 'arrowdown': 'key-down',
+        'd': 'key-d', 'arrowright': 'key-right'
+      };
+      
+      const btnId = keyMap[keyId];
+      if (btnId) {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          btn.classList.add('active');
+          setTimeout(() => btn.classList.remove('active'), 200);
+        }
+      }
+    }
+    
+    // 获取焦点按钮
+    focusBtn.addEventListener('click', () => {
+      document.body.focus();
+      addLog('已尝试获取焦点', 'success');
+      
+      setTimeout(() => {
+        const activeElement = document.activeElement;
+        addLog(`当前焦点元素: ${activeElement ? activeElement.tagName + '#' + activeElement.id : '无'}`, 'success');
+      }, 100);
+    });
+    
+    // 键盘事件处理
+    document.addEventListener('keydown', (e) => {
+      addLog(`📥 keydown: key="${e.key}", code="${e.code}", ctrlKey=${e.ctrlKey}, shiftKey=${e.shiftKey}, altKey=${e.altKey}`, 'success');
+      
+      // 检查是否是A键
+      if (e.key === 'a' || e.key === 'A') {
+        if (e.ctrlKey) {
+          addLog('⚠️ A键被Ctrl+A占用（浏览器全选功能）', 'browser');
+          addLog('💡 解决方案：禁用Ctrl+A或使用方向键', 'info');
+        } else {
+          addLog('✅ A键被正常捕获', 'success');
+        }
+      }
+      
+      // 检查浏览器默认行为
+      if (e.ctrlKey || e.altKey || e.metaKey) {
+        addLog(`⚠️ 检测到修饰键，可能触发浏览器快捷键`, 'browser');
+      }
+      
+      // 高亮对应的键
+      highlightKey(e.key);
+      
+      // 阻止默认行为（测试用）
+      // e.preventDefault();
+    });
+    
+    document.addEventListener('keyup', (e) => {
+      addLog(`📤 keyup: key="${e.key}"`, 'info');
+    });
+    
+    // 测试所有键按钮
+    document.getElementById('testAllBtn').addEventListener('click', () => {
+      addLog('开始自动化测试...', 'success');
+      
+      const testKeys = ['w', 'a', 's', 'd', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
+      let index = 0;
+      
+      const interval = setInterval(() => {
+        if (index < testKeys.length) {
+          const key = testKeys[index];
+          addLog(`🤖 模拟按下: ${key}`, 'info');
+          
+          // 模拟键盘事件
+          const eventDown = new KeyboardEvent('keydown', {
+            key: key,
+            code: 'Key' + key.toUpperCase(),
+            bubbles: true
+          });
+          document.dispatchEvent(eventDown);
+          
+          setTimeout(() => {
+            const eventUp = new KeyboardEvent('keyup', {
+              key: key,
+              code: 'Key' + key.toUpperCase(),
+              bubbles: true
+            });
+            document.dispatchEvent(eventUp);
+          }, 100);
+          
+          index++;
+        } else {
+          clearInterval(interval);
+          addLog('✅ 自动化测试完成', 'success');
+        }
+      }, 500);
+    });
+    
+    // 初始化
+    console.log('%c🔍 A键专项测试已启动', 'font-size: 16px; font-weight: bold; color: #00ffc2;');
+    console.log('%c请按下A键和其他键测试', 'font-size: 12px; color: #ffd700;');
+    
+    // 尝试自动获取焦点
+    setTimeout(() => {
+      document.body.focus();
+      addLog('页面已加载，请点击"点击此处获取焦点"按钮', 'info');
+    }, 500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇 - 键盘诊断版</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      overflow: hidden;
+    }
+    .diagnostic-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10, 10, 15, 0.95);
+      padding: 20px;
+      overflow-y: auto;
+      z-index: 9999;
+      display: block;
+    }
+    .diagnostic-panel h2 {
+      color: #00ffc2;
+      margin-bottom: 20px;
+    }
+    .diagnostic-panel pre {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.6;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+    .start-game-btn {
+      background: linear-gradient(135deg, #00ffc2, #00d4a0);
+      color: #0a0a0f;
+      border: none;
+      padding: 15px 32px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    .start-game-btn:hover {
+      transform: scale(1.05);
+    }
+    .info {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #00ffc2;
+    }
+    .warning {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #ffd700;
+    }
+    .success {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #00ffc2;
+    }
+    .error {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #ff4757;
+    }
+  </style>
+</head>
+<body>
+  <div class="diagnostic-panel" id="diagnosticPanel">
+    <h2>🔧 键盘事件诊断工具</h2>
+    
+    <div class="info">
+      <strong>💡 诊断说明：</strong>
+      <p>这个页面将帮助我们诊断为什么键盘事件无法正常工作。</p>
+      <p>请按照以下步骤操作：</p>
+    </div>
+    
+    <div class="warning">
+      <strong>⚠️ 重要提示：</strong>
+      <p>请打开浏览器的开发者控制台（F12）查看详细的诊断信息。</p>
+      <p>然后在下方点击"开始测试"按钮。</p>
+    </div>
+    
+    <div class="success">
+      <strong>✅ 操作步骤：</strong>
+      <ol style="margin: 10px 0 10px 20px; line-height: 1.8;">
+        <li>按 <kbd style="background: #2a2a3a; padding: 2px 8px; border-radius: 4px;">F12</kbd> 打开开发者工具</li>
+        <li>切换到 <strong>Console（控制台）</strong> 标签</li>
+        <li>点击下方"开始测试"按钮</li>
+        <li>在页面中按几次键盘（方向键或WASD）</li>
+        <li>查看控制台输出结果</li>
+      </ol>
+    </div>
+    
+    <button class="start-game-btn" id="startTestBtn">🔍 开始测试</button>
+    
+    <div id="results" style="margin-top: 20px;"></div>
+  </div>
+
+  <script>
+    // 诊断工具
+    class KeyboardDiagnostics {
+      constructor() {
+        this.results = {
+          iframe: false,
+          focus: false,
+          bodyFocusable: false,
+          docEvents: 0,
+          winEvents: 0,
+          gameEvents: 0
+        };
+      }
+      
+      runDiagnostics() {
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.innerHTML = '<p style="color: #00ffc2;">🔄 正在运行诊断...</p>';
+        
+        // 检查iframe
+        this.results.iframe = window.parent !== window;
+        console.log('🔍 iframe检测:', this.results.iframe);
+        
+        // 检查焦点
+        this.results.focus = document.hasFocus();
+        console.log('🔍 document.hasFocus():', this.results.focus);
+        
+        // 检查body
+        this.results.bodyFocusable = document.body.getAttribute('tabindex') !== null;
+        console.log('🔍 body可聚焦:', this.results.bodyFocusable);
+        
+        // 测试document事件
+        let docKeyCount = 0;
+        const docKeyHandler = (e) => {
+          docKeyCount++;
+          this.results.docEvents = docKeyCount;
+          console.log('📝 document捕获到键盘事件:', e.key, '总次数:', docKeyCount);
+        };
+        
+        // 测试window事件
+        let winKeyCount = 0;
+        const winKeyHandler = (e) => {
+          winKeyCount++;
+          this.results.winEvents = winKeyCount;
+          console.log('📝 window捕获到键盘事件:', e.key, '总次数:', winKeyCount);
+        };
+        
+        // 添加监听器（使用捕获阶段）
+        document.addEventListener('keydown', docKeyHandler, true);
+        window.addEventListener('keydown', winKeyHandler, true);
+        
+        console.log('\n⏱️ 请在页面中按几次键来测试...');
+        resultsDiv.innerHTML += '<p style="color: #ffd700;">⏱️ 请在页面中按几次键（WASD或方向键）...</p>';
+        
+        // 5秒后显示结果
+        setTimeout(() => {
+          // 移除监听器
+          document.removeEventListener('keydown', docKeyHandler, true);
+          window.removeEventListener('keydown', winKeyHandler, true);
+          
+          // 显示结果
+          let html = '<div class="diagnostic-results">';
+          html += '<h3 style="color: #00ffc2; margin: 20px 0 10px 0;">📊 诊断结果：</h3>';
+          html += `<div class="${this.results.iframe ? 'warning' : 'success'}">
+            <strong>iframe模式:</strong> ${this.results.iframe ? '是 ⚠️' : '否 ✅'}
+          </div>`;
+          
+          html += `<div class="${this.results.focus ? 'success' : 'error'}">
+            <strong>页面获得焦点:</strong> ${this.results.focus ? '是 ✅' : '否 ❌'}
+          </div>`;
+          
+          html += `<div class="${this.results.docEvents > 0 ? 'success' : 'error'}">
+            <strong>document键盘事件:</strong> ${this.results.docEvents > 0 ? `触发 ${this.results.docEvents} 次 ✅` : '未触发 ❌'}
+          </div>`;
+          
+          html += `<div class="${this.results.winEvents > 0 ? 'success' : 'error'}">
+            <strong>window键盘事件:</strong> ${this.results.winEvents > 0 ? `触发 ${this.results.winEvents} 次 ✅` : '未触发 ❌'}
+          </div>`;
+          
+          html += '</div>';
+          
+          if (this.results.docEvents === 0 && this.results.winEvents === 0) {
+            html += '<div class="error" style="margin-top: 20px;">';
+            html += '<strong>❌ 问题确认：</strong>';
+            html += '<p>键盘事件完全无法触发！这通常是因为：</p>';
+            html += '<ul style="margin: 10px 0 0 20px; line-height: 1.8;">';
+            html += '<li>页面在iframe中运行，被父页面阻止</li>';
+            html += '<li>页面没有获得焦点</li>';
+            html += '<li>浏览器安全限制</li>';
+            html += '</ul>';
+            html += '<p style="margin-top: 10px;"><strong>💡 解决方案：</strong></p>';
+            html += '<ul style="margin: 10px 0 0 20px; line-height: 1.8;">';
+            html += '<li>在浏览器新标签页中直接打开此页面</li>';
+            html += '<li>或者在父页面中添加键盘事件转发代码</li>';
+            html += '</ul>';
+            html += '</div>';
+          } else {
+            html += '<div class="success" style="margin-top: 20px;">';
+            html += '<strong>✅ 好消息：</strong>';
+            html += '<p>键盘事件可以正常触发！请告诉我是否还有其他问题。</p>';
+            html += '</div>';
+          }
+          
+          resultsDiv.innerHTML = html;
+          
+          // 同时在控制台输出
+          console.log('\n========== 诊断结果 ==========');
+          console.log('iframe:', this.results.iframe);
+          console.log('焦点:', this.results.focus);
+          console.log('document事件:', this.results.docEvents);
+          console.log('window事件:', this.results.winEvents);
+          console.log('================================\n');
+          
+        }, 5000);
+      }
+    }
+    
+    // 绑定测试按钮
+    document.getElementById('startTestBtn').addEventListener('click', () => {
+      const diag = new KeyboardDiagnostics();
+      diag.runDiagnostics();
+    });
+    
+    // 自动提示用户打开控制台
+    console.log('%c🎮 贪吃蛇键盘诊断工具已启动', 'font-size: 16px; font-weight: bold; color: #00ffc2;');
+    console.log('%c请按 F12 打开开发者工具，切换到 Console 标签查看诊断信息', 'font-size: 12px; color: #ffd700;');
+  </script>
+</body>
+</html>

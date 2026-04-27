@@ -1,0 +1,41 @@
+<!-- GAME BOX - Header 组件 -->
+<template id="gamebox-header">
+  <header class="bg-slate-950/80 backdrop-blur-xl font-['Spline_Sans'] uppercase tracking-widest font-black fixed top-0 w-full z-50 border-b border-emerald-500/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.8)]">
+    <div class="flex items-center justify-between px-8 h-20 w-full max-w-container-max mx-auto">
+      <a href="index.html" class="text-2xl font-black italic text-[#00FFC2] drop-shadow-[0_0_10px_rgba(0,255,194,0.5)]">GAME BOX</a>
+      <nav class="hidden md:flex items-center gap-8">
+        <a class="text-slate-400 hover:text-white transition-colors hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="home.html">首页</a>
+        <a class="text-[#00FFC2] border-b-2 border-[#00FFC2] pb-1 hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="home.html">游戏</a>
+        <a class="text-slate-400 hover:text-white transition-colors hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="#">排行榜</a>
+        <a class="text-slate-400 hover:text-white transition-colors hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="#">商店</a>
+      </nav>
+      <div class="flex items-center gap-6">
+        <button class="text-slate-400 hover:text-[#00FFC2] transition-colors hover:scale-110 duration-200">
+          <span class="material-symbols-outlined text-[28px]">search</span>
+        </button>
+        <button class="text-slate-400 hover:text-[#00FFC2] transition-colors hover:scale-110 duration-200">
+          <span class="material-symbols-outlined text-[28px]">notifications</span>
+        </button>
+        <button class="text-slate-400 hover:text-[#00FFC2] transition-colors hover:scale-110 duration-200">
+          <span class="material-symbols-outlined text-[28px]">account_circle</span>
+        </button>
+      </div>
+    </div>
+  </header>
+</template>
+
+<!-- GAME BOX - Footer 组件 -->
+<template id="gamebox-footer">
+  <footer class="bg-slate-950 font-['Spline_Sans'] text-xs tracking-tight w-full py-16 border-t border-white/5 relative z-10 mt-auto">
+    <div class="flex flex-col md:flex-row justify-between items-center px-12 gap-8 max-w-screen-2xl mx-auto">
+      <div class="text-xl font-black text-white">GAME BOX</div>
+      <nav class="flex gap-6">
+        <a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">帮助与支持</a>
+        <a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">隐私政策</a>
+        <a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">服务条款</a>
+        <a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">合作伙伴</a>
+      </nav>
+      <div class="text-[#00FFC2]">© 2024 GAME BOX. 尽享游戏。</div>
+    </div>
+  </footer>
+</template>

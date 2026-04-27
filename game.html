@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>2048 - GAME BOX</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Spline+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="js/games.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/game-loader.js"></script>
+<script src="js/error-handler.js"></script>
+<script src="js/game-controller.js"></script>
+<!-- touch-controls.js 已备份，后续嵌入移动端时启用 -->
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "on-tertiary-fixed-variant": "#5700c9", "surface-tint": "#00e1ab",
+        "on-secondary-fixed-variant": "#810081", "secondary-fixed-dim": "#ffabf3",
+        "primary-fixed-dim": "#00e1ab", "on-surface-variant": "#b9cbc1", "surface-dim": "#131316",
+        "surface-container-high": "#2a2a2d", "surface-bright": "#39393c", "secondary-fixed": "#ffd7f5",
+        "on-tertiary-fixed": "#23005b", "on-primary": "#003828", "on-tertiary-container": "#7727ff",
+        "surface-container-lowest": "#0e0e11", "primary": "#fbfffa", "on-primary-fixed": "#002116",
+        "on-primary-fixed-variant": "#00513c", "primary-fixed": "#36ffc4", "on-surface": "#e4e1e6",
+        "surface-container-low": "#1b1b1e", "surface": "#131316", "surface-container": "#1f1f22",
+        "inverse-on-surface": "#303033", "on-error-container": "#ffdad6", "primary-container": "#00ffc2",
+        "on-tertiary": "#3c0090", "surface-variant": "#353438", "outline-variant": "#3a4a43",
+        "outline": "#83958c", "secondary-container": "#fe00fe", "on-error": "#690005",
+        "inverse-surface": "#e4e1e6", "error-container": "#93000a", "error": "#ffb4ab",
+        "on-secondary-container": "#500050", "tertiary": "#fffeff", "surface-container-highest": "#353438",
+        "secondary": "#ffabf3", "background": "#131316", "on-secondary-fixed": "#380038",
+        "on-primary-container": "#007255", "inverse-primary": "#006c50", "on-background": "#e4e1e6",
+        "on-secondary": "#5b005b", "tertiary-fixed-dim": "#d1bcff", "tertiary-container": "#e9dcff",
+        "tertiary-fixed": "#e9ddff"
+      },
+      borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+      spacing: { "stack-sm": "12px", "gutter": "24px", "unit": "8px", "stack-lg": "48px", "stack-md": "24px", "margin-mobile": "16px", "margin-desktop": "40px", "container-max": "1280px" },
+      fontFamily: { "label-bold": ["Space Grotesk"], "body-md": ["Be Vietnam Pro"], "headline-md": ["Spline Sans"], "display-xl": ["Spline Sans"], "headline-lg": ["Spline Sans"], "body-lg": ["Be Vietnam Pro"] },
+      fontSize: { "label-bold": ["14px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700" }], "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-md": ["32px", { lineHeight: "36px", fontWeight: "700" }], "display-xl": ["72px", { lineHeight: "76px", letterSpacing: "-0.04em", fontWeight: "800" }], "headline-lg": ["48px", { lineHeight: "52px", letterSpacing: "-0.02em", fontWeight: "700" }], "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }] }
+    },
+  },
+}
+</script>
+<style>
+.glass-panel { background: rgba(42, 42, 45, 0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(131, 149, 140, 0.2); }
+.neon-glow-primary { box-shadow: 0 0 20px rgba(0, 255, 194, 0.4); }
+.neon-glow-primary:hover { box-shadow: 0 0 30px rgba(0, 255, 194, 0.6); }
+.text-glow-primary { text-shadow: 0 0 10px rgba(0, 255, 194, 0.5); }
+
+/* 游戏容器自适应高度 - PC端限制 */
+.game-frame {
+  aspect-ratio: 16/9; /* 默认横版 */
+}
+@media (min-width: 1024px) {
+  .game-frame {
+    max-height: 90vh; /* PC端限制最大高度 */
+  }
+}
+@media (max-width: 1023px) {
+  .game-frame {
+    aspect-ratio: 16/9; /* 移动端保持横版 */
+  }
+}
+</style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-md overflow-x-hidden relative">
+<div class="fixed inset-0 pointer-events-none z-0">
+<div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-on-tertiary-fixed-variant opacity-20 blur-[150px]"></div>
+<div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-primary-container opacity-10 blur-[120px]"></div>
+</div>
+<header class="bg-slate-950/80 backdrop-blur-xl font-['Spline_Sans'] uppercase tracking-widest font-black fixed top-0 w-full z-50 border-b border-emerald-500/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.8)]">
+<div class="flex items-center justify-between px-8 h-20 w-full max-w-container-max mx-auto">
+<a href="index.html" class="text-2xl font-black italic text-[#00FFC2] drop-shadow-[0_0_10px_rgba(0,255,194,0.5)]">GAME BOX</a>
+<nav class="hidden md:flex items-center gap-8">
+<a class="text-slate-400 hover:text-white transition-colors hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="home.html">首页</a>
+<a class="text-[#00FFC2] border-b-2 border-[#00FFC2] pb-1 hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="home.html">游戏</a>
+<a class="text-slate-400 hover:text-white transition-colors hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="#">排行榜</a>
+<a class="text-slate-400 hover:text-white transition-colors hover:scale-110 hover:text-[#00FFC2] transition-all duration-200" href="#">商店</a>
+</nav>
+<div class="flex items-center gap-6">
+<button class="text-slate-400 hover:text-[#00FFC2] transition-colors hover:scale-110 duration-200">
+<span class="material-symbols-outlined text-[28px]">search</span>
+</button>
+<button class="text-slate-400 hover:text-[#00FFC2] transition-colors hover:scale-110 duration-200">
+<span class="material-symbols-outlined text-[28px]">notifications</span>
+</button>
+<button class="text-slate-400 hover:text-[#00FFC2] transition-colors hover:scale-110 duration-200">
+<span class="material-symbols-outlined text-[28px]">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<main class="flex-grow pt-[120px] pb-stack-lg px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Main Game Area -->
+<div class="lg:col-span-8 flex flex-col gap-stack-md">
+<!-- 游戏容器 -->
+<div class="glass-panel rounded-xl overflow-hidden relative group">
+<div id="game-container" class="bg-surface-container-highest w-full relative game-frame">
+<!-- 游戏画面将在这里通过 iframe 嵌入 -->
+<img id="game-thumbnail" alt="游戏预览" class="w-full h-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100" />
+<!-- 游戏开始按钮遮罩：hover时变淡但不消失 -->
+<div id="game-overlay" class="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm transition-all duration-300">
+<button id="start-game-btn" class="bg-primary-container text-on-primary-container font-label-bold text-label-bold py-3 px-8 rounded-full neon-glow-primary hover:scale-105 transition-all duration-200 flex items-center gap-2 z-10">
+<span class="material-symbols-outlined" data-weight="fill">play_arrow</span> 点击开始游戏
+</button>
+</div>
+</div>
+</div>
+<!-- Action Bar -->
+<div class="flex flex-wrap items-center justify-between gap-4 glass-panel p-4 rounded-xl">
+<div class="flex gap-2">
+<span id="category-tag-1" class="bg-surface-container text-primary-fixed-dim px-3 py-1 rounded-full text-sm font-label-bold border border-primary-fixed-dim/30">益智</span>
+<span id="category-tag-2" class="bg-surface-container text-secondary-fixed-dim px-3 py-1 rounded-full text-sm font-label-bold border border-secondary-fixed-dim/30">休闲</span>
+</div>
+<div class="flex items-center gap-4">
+<button id="favorite-btn" class="flex items-center justify-center w-10 h-10 rounded-full bg-surface-container hover:bg-surface-bright text-on-surface transition-colors border border-outline-variant">
+<span class="material-symbols-outlined text-[20px]">favorite</span>
+</button>
+<button class="flex items-center justify-center w-10 h-10 rounded-full bg-surface-container hover:bg-surface-bright text-on-surface transition-colors border border-outline-variant">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+<button id="fullscreen-btn" class="bg-primary-container text-on-primary-container font-label-bold text-label-bold py-2 px-6 rounded-full neon-glow-primary hover:scale-105 transition-all duration-200 flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">fullscreen</span> 全屏游戏
+</button>
+</div>
+</div>
+</div>
+<!-- Sidebar Info -->
+<div class="lg:col-span-4 flex flex-col gap-stack-md">
+<div class="glass-panel p-stack-md rounded-xl flex flex-col gap-stack-sm">
+<h1 id="game-title" class="font-display-xl text-display-xl text-primary text-glow-primary mb-2">2048</h1>
+<div class="flex items-center gap-4 mb-2">
+<div class="flex items-center text-secondary-fixed">
+<span class="material-symbols-outlined text-[18px] mr-1" data-weight="fill">star</span>
+<span id="game-rating" class="font-label-bold text-label-bold">4.8</span>
+</div>
+<div class="flex items-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] mr-1">group</span>
+<span id="game-players" class="font-body-md text-body-md text-sm">120万玩家</span>
+</div>
+</div>
+<p id="game-description" class="font-body-lg text-body-lg text-on-surface-variant border-b border-outline-variant pb-stack-sm">
+传奇数字益智游戏。合并数字，挑战2048！
+</p>
+<div class="pt-2">
+<h3 class="font-headline-md text-headline-md text-primary-fixed mb-4 text-xl">游戏玩法</h3>
+<div class="bg-surface-container-low rounded-lg p-4 border border-outline-variant">
+<p id="game-controls-desc" class="font-body-md text-body-md text-on-surface mb-4">
+使用方向键移动方块。当两个相同数字的方块碰撞时，它们会合并成一个！
+</p>
+<!-- 控制键位显示 -->
+<div id="game-controls" class="grid grid-cols-3 gap-2 w-32 mx-auto">
+<div class="col-start-2">
+<div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">W</div>
+</div>
+<div class="col-start-1 row-start-2">
+<div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">A</div>
+</div>
+<div class="col-start-2 row-start-2">
+<div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">S</div>
+</div>
+<div class="col-start-3 row-start-2">
+<div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">D</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="glass-panel p-stack-md rounded-xl flex flex-col gap-4">
+<div class="flex justify-between items-center border-b border-outline-variant pb-2">
+<h3 class="font-headline-md text-headline-md text-primary text-xl">最高分</h3>
+<button class="text-primary-fixed text-sm font-label-bold hover:underline">查看全部</button>
+</div>
+<div id="high-scores" class="flex flex-col gap-2">
+<!-- 分数将通过 JavaScript 动态加载 -->
+<div class="flex justify-between items-center bg-surface-container-low p-2 rounded border-l-2 border-primary-container">
+<div class="flex items-center gap-2">
+<span class="font-label-bold text-primary-fixed w-4 text-center">1</span>
+<span id="player-1" class="font-body-md text-on-surface">NeonNinja</span>
+</div>
+<span id="score-1" class="font-label-bold text-primary">131,072</span>
+</div>
+<div class="flex justify-between items-center bg-surface-container-low p-2 rounded border-l-2 border-secondary-fixed">
+<div class="flex items-center gap-2">
+<span class="font-label-bold text-secondary-fixed w-4 text-center">2</span>
+<span class="font-body-md text-on-surface">ByteMe</span>
+</div>
+<span class="font-label-bold text-primary">65,536</span>
+</div>
+<div class="flex justify-between items-center bg-surface-container-low p-2 rounded border-l-2 border-tertiary-fixed">
+<div class="flex items-center gap-2">
+<span class="font-label-bold text-tertiary-fixed w-4 text-center">3</span>
+<span class="font-body-md text-on-surface">GridKing</span>
+</div>
+<span class="font-label-bold text-primary">32,768</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Related Games Bento Section -->
+<div class="mt-stack-lg">
+<h2 class="font-headline-lg text-headline-lg text-primary mb-stack-md border-b border-outline-variant pb-4">相似游戏推荐</h2>
+<div id="related-games" class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<!-- 相关游戏将通过 JavaScript 动态生成 -->
+</div>
+</div>
+</div>
+</main>
+<footer class="bg-slate-950 font-['Spline_Sans'] text-xs tracking-tight w-full py-16 border-t border-white/5 relative z-10 mt-auto">
+<div class="flex flex-col md:flex-row justify-between items-center px-12 gap-8 max-w-screen-2xl mx-auto">
+<div class="text-xl font-black text-white">GAME BOX</div>
+<nav class="flex gap-6">
+<a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">帮助与支持</a>
+<a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">隐私政策</a>
+<a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">服务条款</a>
+<a class="text-slate-500 hover:text-[#00FFC2] transition-colors ease-in-out duration-300" href="#">合作伙伴</a>
+</nav>
+<div class="text-[#00FFC2]">© 2024 GAME BOX. 尽享游戏。</div>
+</div>
+</footer>
+<script>
+// ========== 游戏页面动态加载逻辑 ==========
+
+// 获取URL参数
+function getGameIdFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('id') || '2048'; // 默认加载2048
+}
+
+// 加载游戏数据到页面
+function loadGamePage(gameId) {
+  const game = getGameById(gameId);
+  if (!game) {
+    console.error('Game not found:', gameId);
+    return;
+  }
+
+  // 更新页面标题
+  document.title = `${game.title} - GAME BOX`;
+
+  // 更新游戏信息
+  document.getElementById('game-title').textContent = game.title;
+  document.getElementById('game-rating').textContent = game.rating;
+  document.getElementById('game-players').textContent = game.players;
+  document.getElementById('game-description').textContent = game.description;
+  document.getElementById('game-thumbnail').src = game.thumbnail;
+  document.getElementById('game-thumbnail').alt = game.title;
+
+  // 根据游戏比例调整容器高度
+  adjustGameFrameAspectRatio(game.aspectRatio);
+
+  // 更新分类标签
+  document.getElementById('category-tag-1').textContent = game.categoryCn;
+  
+  // 更新收藏按钮状态
+  updateFavoriteButton(gameId);
+
+  // 更新控制键位
+  renderControls(game.controls);
+
+  // 更新最高分显示
+  updateHighScoreDisplay(gameId);
+
+  // 渲染相关游戏
+  renderRelatedGames(gameId, game.category);
+}
+
+// 根据游戏比例调整游戏框架
+function adjustGameFrameAspectRatio(aspectRatio) {
+  const container = document.getElementById('game-container');
+  if (!container) return;
+
+  const isPortrait = aspectRatio === '9/16';
+  const isMobile = window.innerWidth < 1024;
+
+  if (isPortrait && !isMobile) {
+    // 竖版游戏在PC端：限制最大高度，保持9:16比例
+    container.style.aspectRatio = '9/16';
+    container.style.maxHeight = '85vh';
+    container.style.width = 'auto';
+    container.style.height = '85vh';
+    container.style.maxWidth = '';
+    container.style.margin = '0 auto';
+  } else if (aspectRatio === '16/9' || !aspectRatio) {
+    // 横版游戏或默认
+    container.style.aspectRatio = '16/9';
+    container.style.maxHeight = '75vh';
+    container.style.width = '100%';
+    container.style.height = '';
+    container.style.maxWidth = '';
+    container.style.margin = '';
+  } else {
+    // 其他比例
+    container.style.aspectRatio = aspectRatio;
+    container.style.maxHeight = '85vh';
+    container.style.width = '100%';
+    container.style.height = '';
+    container.style.maxWidth = '';
+    container.style.margin = '';
+  }
+}
+
+// 监听窗口大小变化
+window.addEventListener('resize', () => {
+  const gameId = getGameIdFromUrl();
+  const game = getGameById(gameId);
+  if (game && game.aspectRatio) {
+    adjustGameFrameAspectRatio(game.aspectRatio);
+  }
+});
+
+// 更新收藏按钮
+function updateFavoriteButton(gameId) {
+  const btn = document.getElementById('favorite-btn');
+  const isFav = Storage.isFavorite(gameId);
+  const icon = btn.querySelector('.material-symbols-outlined');
+  icon.textContent = isFav ? 'favorite' : 'favorite_border';
+}
+
+// 渲染控制键位
+function renderControls(controls) {
+  const container = document.getElementById('game-controls');
+  const desc = document.getElementById('game-controls-desc');
+  
+  // 检测是否为方向键布局（包含箭头符号）
+  const isArrowKeys = controls.some(c => c.includes('←') || c.includes('→') || c.includes('↑') || c.includes('↓'));
+  const isWASD = controls.every(c => /^[WASD]$/i.test(c));
+  const isMouse = controls.some(c => c.includes('鼠标'));
+  
+  if (isArrowKeys && controls.length === 4) {
+    // 方向键布局（雷霆战机）
+    container.innerHTML = `
+      <div class="col-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner text-lg">${controls[2]}</div></div>
+      <div class="col-start-1 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner text-lg">${controls[0]}</div></div>
+      <div class="col-start-2 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner text-lg">${controls[3]}</div></div>
+      <div class="col-start-3 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner text-lg">${controls[1]}</div></div>
+    `;
+    desc.textContent = '驾驶战机抵御外星入侵！每5关出现BOSS，击败BOSS可获得大量奖励。连击击杀获得分数加成！';
+  } else if (isWASD && controls.length === 4) {
+    // WASD 布局
+    container.innerHTML = `
+      <div class="col-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">${controls[0]}</div></div>
+      <div class="col-start-1 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">${controls[1]}</div></div>
+      <div class="col-start-2 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">${controls[2]}</div></div>
+      <div class="col-start-3 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">${controls[3]}</div></div>
+    `;
+    desc.textContent = '使用方向键移动方块。当两个相同数字的方块碰撞时，它们会合并成一个！';
+  } else if (controls.length === 2) {
+    // 上下布局（如乒乓球）
+    container.innerHTML = `
+      <div class="col-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">${controls[0]}</div></div>
+      <div class="col-start-2 row-start-2"><div class="bg-surface-container-high border-b-2 border-surface-bright rounded text-center py-2 text-on-surface font-label-bold shadow-inner">${controls[1]}</div></div>
+    `;
+    desc.textContent = '使用方向键控制球拍移动。';
+  } else if (isMouse) {
+    // 鼠标操作
+    container.innerHTML = `
+      <div class="col-span-3 flex justify-center gap-4">
+        <div class="bg-surface-container-high border-2 border-surface-bright rounded px-4 py-2 text-on-surface font-label-bold shadow-inner">${controls[0]}</div>
+        <div class="bg-surface-container-high border-2 border-surface-bright rounded px-4 py-2 text-on-surface font-label-bold shadow-inner">${controls[1]}</div>
+      </div>
+    `;
+    desc.textContent = '使用鼠标左键翻开方格，右键标记地雷。';
+  }
+}
+
+// 更新最高分显示
+function updateHighScoreDisplay(gameId) {
+  const highScore = Storage.getHighScore(gameId);
+  if (highScore > 0) {
+    const myScoreDiv = document.createElement('div');
+    myScoreDiv.className = 'flex justify-between items-center bg-primary-container/20 p-2 rounded border-l-2 border-primary-container mt-2';
+    myScoreDiv.innerHTML = `
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[16px] text-primary-container">emoji_events</span>
+        <span class="font-body-md text-on-surface">我的最高分</span>
+      </div>
+      <span class="font-label-bold text-primary">${highScore.toLocaleString()}</span>
+    `;
+    document.getElementById('high-scores').prepend(myScoreDiv);
+  }
+}
+
+// 渲染相关游戏
+function renderRelatedGames(currentGameId, category) {
+  const container = document.getElementById('related-games');
+  const relatedGames = GAMES.filter(g => g.id !== currentGameId).slice(0, 3);
+
+  container.innerHTML = relatedGames.map(game => `
+    <div class="glass-panel rounded-xl overflow-hidden group cursor-pointer hover:-translate-y-1 transition-transform duration-300">
+      <div class="aspect-video relative overflow-hidden">
+        <img alt="${game.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="${game.thumbnail}"/>
+        <div class="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80"></div>
+        <div class="absolute bottom-0 left-0 p-4">
+          <h3 class="font-headline-md text-headline-md text-primary text-2xl group-hover:text-primary-fixed transition-colors">${game.titleCn}</h3>
+          <div class="flex gap-2 mt-2">
+            <span class="text-xs bg-surface/80 text-on-surface px-2 py-1 rounded font-label-bold">${game.categoryCn}</span>
+          </div>
+        </div>
+        <a href="game.html?id=${game.id}" class="absolute inset-0"></a>
+      </div>
+    </div>
+  `).join('');
+}
+
+// 初始化游戏页面
+document.addEventListener('DOMContentLoaded', () => {
+  const gameId = getGameIdFromUrl();
+  loadGamePage(gameId);
+
+  // 初始化游戏控制器
+  GameController.init('game-container');
+
+  // 绑定开始游戏按钮
+  document.getElementById('start-game-btn').addEventListener('click', () => {
+    const game = getGameById(gameId);
+    if (game) {
+      // 隐藏缩略图和遮罩层
+      document.getElementById('game-thumbnail').style.display = 'none';
+      document.getElementById('game-overlay').style.display = 'none';
+      // 加载游戏
+      GameController.loadGame(game);
+    }
+  });
+
+  // 绑定全屏按钮
+  document.getElementById('fullscreen-btn').addEventListener('click', () => {
+    GameController.toggleFullscreen();
+  });
+
+  // 绑定收藏按钮
+  document.getElementById('favorite-btn').addEventListener('click', () => {
+    if (Storage.isFavorite(gameId)) {
+      Storage.removeFavorite(gameId);
+    } else {
+      Storage.addFavorite(gameId);
+    }
+    updateFavoriteButton(gameId);
+  });
+});
+</script>
+</body></html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇 - 调试版本</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .debug-info {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 215, 0, 0.9);
+      color: #0a0a0f;
+      padding: 15px;
+      text-align: center;
+      z-index: 9999;
+      font-weight: bold;
+    }
+    .debug-info h3 {
+      margin-bottom: 10px;
+    }
+    .debug-info ol {
+      text-align: left;
+      margin-left: 20px;
+    }
+    iframe {
+      width: 100%;
+      height: calc(100vh - 200px);
+      border: 2px solid #00ffc2;
+      border-radius: 8px;
+      margin-top: 200px;
+    }
+  </style>
+</head>
+<body>
+  <div class="debug-info">
+    <h3>🐛 调试模式已启用</h3>
+    <p>请按 F12 打开开发者工具，切换到 Console 标签</p>
+    <ol>
+      <li>查看控制台中的调试日志（黄色/绿色）</li>
+      <li>按几次方向键或WASD</li>
+      <li>查看是否有 handleKeyDown 的日志输出</li>
+      <li>告诉我控制台中显示了什么</li>
+    </ol>
+  </div>
+  
+  <!-- 加载原始游戏 -->
+  <iframe src="index.html" id="gameFrame"></iframe>
+  
+  <script>
+    // 等待iframe加载完成
+    const iframe = document.getElementById('gameFrame');
+    
+    iframe.addEventListener('load', function() {
+      console.log('🎮 iframe已加载');
+      
+      // 向iframe发送消息
+      iframe.contentWindow.postMessage({ type: 'debugReady' }, '*');
+      
+      // 监听iframe的消息
+      window.addEventListener('message', function(event) {
+        console.log('📨 收到来自游戏的消息:', event.data);
+      });
+      
+      // 尝试注入调试代码到iframe
+      try {
+        const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+        
+        // 创建调试脚本
+        const debugScript = iframeDoc.createElement('script');
+        debugScript.textContent = `
+          console.log('%c🎮 [INJECTED] 调试脚本已注入', 'font-size: 14px; color: #ffd700;');
+          
+          // 保存原始方法
+          const originalHandleKeyDown = SnakeGame.prototype.handleKeyDown;
+          const originalSetDirectionFromKey = SnakeGame.prototype.setDirectionFromKey;
+          const originalStartGame = SnakeGame.prototype.startGame;
+          
+          // 注入日志
+          SnakeGame.prototype.handleKeyDown = function(e) {
+            console.log('%c⌨️ [INJECTED] handleKeyDown 被调用! key=' + e.key, 'color: #00ffc2; font-weight: bold;');
+            console.log('%c⌨️ [INJECTED] this.gameRunning=' + this.gameRunning, 'color: #ffd700;');
+            originalHandleKeyDown.call(this, e);
+          };
+          
+          SnakeGame.prototype.setDirectionFromKey = function(dir) {
+            console.log('%c🎯 [INJECTED] setDirectionFromKey 被调用! dir=(' + dir.x + ',' + dir.y + ')', 'color: #00ffc2; font-weight: bold;');
+            originalSetDirectionFromKey.call(this, dir);
+          };
+          
+          SnakeGame.prototype.startGame = function() {
+            console.log('%c🚀 [INJECTED] startGame 被调用!', 'color: #00ffc2; font-weight: bold;');
+            originalStartGame.call(this);
+          };
+          
+          console.log('%c✅ [INJECTED] 调试注入完成', 'color: #ffd700; font-weight: bold;');
+        `;
+        
+        iframeDoc.body.appendChild(debugScript);
+        console.log('✅ 调试脚本已成功注入到iframe');
+        
+      } catch (e) {
+        console.error('❌ 无法注入调试脚本:', e);
+        console.log('💡 请直接在游戏页面中测试');
+      }
+    });
+    
+    console.log('%c🐛 贪吃蛇调试工具已启动', 'font-size: 18px; font-weight: bold; color: #ffd700;');
+    console.log('%c等待iframe加载...', 'font-size: 12px; color: #00ffc2;');
+  </script>
+</body>
+</html>

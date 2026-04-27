@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇 - 游戏逻辑测试</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      overflow: hidden;
+    }
+    .test-panel {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h2 {
+      color: #00ffc2;
+      margin-bottom: 20px;
+    }
+    .test-section {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    .test-section h3 {
+      color: #ffd700;
+      margin-bottom: 10px;
+    }
+    .log-area {
+      background: #050508;
+      padding: 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #2a2a3a;
+    }
+    .log-entry {
+      margin: 5px 0;
+      padding: 5px;
+      background: rgba(0, 255, 194, 0.1);
+      border-left: 3px solid #00ffc2;
+    }
+    .log-entry.error {
+      background: rgba(255, 71, 87, 0.1);
+      border-left-color: #ff4757;
+    }
+    .log-entry.success {
+      background: rgba(0, 255, 194, 0.2);
+      border-left-color: #00ffc2;
+    }
+    button {
+      background: linear-gradient(135deg, #00ffc2, #00d4a0);
+      color: #0a0a0f;
+      border: none;
+      padding: 10px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover {
+      transform: scale(1.05);
+    }
+    .game-display {
+      display: grid;
+      grid-template-columns: repeat(10, 30px);
+      gap: 2px;
+      background: #050508;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+      width: fit-content;
+    }
+    .grid-cell {
+      width: 30px;
+      height: 30px;
+      background: #0a0a12;
+      border-radius: 4px;
+    }
+    .grid-cell.snake {
+      background: #00ffc2;
+    }
+    .grid-cell.food {
+      background: #ff4757;
+      border-radius: 50%;
+    }
+    .instructions {
+      background: #1a1a24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #ffd700;
+    }
+    .instructions code {
+      background: #2a2a3a;
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #00ffc2;
+    }
+  </style>
+</head>
+<body>
+  <div class="test-panel">
+    <h2>🎮 贪吃蛇游戏逻辑测试</h2>
+    
+    <div class="instructions">
+      <strong>💡 测试说明：</strong>
+      <p style="margin-top: 10px;">请按顺序执行以下测试：</p>
+      <ol style="margin: 10px 0 0 20px; line-height: 2;">
+        <li>点击 <code>初始化游戏</code> 按钮</li>
+        <li>在输入框中按方向键或WASD</li>
+        <li>查看日志输出，确认每个步骤是否成功</li>
+        <li>如果某一步失败，日志会显示错误信息</li>
+      </ol>
+    </div>
+    
+    <div class="test-section">
+      <h3>测试控制</h3>
+      <button id="initBtn">1️⃣ 初始化游戏</button>
+      <button id="testKeyBtn">2️⃣ 测试键盘响应</button>
+      <button id="testStartBtn">3️⃣ 测试开始游戏</button>
+      <button id="clearLogBtn">🗑️ 清空日志</button>
+    </div>
+    
+    <div class="test-section">
+      <h3>测试输入</h3>
+      <input type="text" id="testInput" placeholder="在这里按方向键或WASD测试..." 
+             style="width: 100%; padding: 10px; background: #2a2a3a; border: 2px solid #00ffc2; 
+                    color: #fff; border-radius: 6px; font-size: 14px;" autofocus>
+    </div>
+    
+    <div class="test-section">
+      <h3>游戏状态</h3>
+      <div id="gameState" style="font-family: monospace; padding: 10px; background: #050508; 
+           border-radius: 4px;">
+        状态: 未初始化
+      </div>
+    </div>
+    
+    <div class="test-section">
+      <h3>操作日志</h3>
+      <div class="log-area" id="logArea">
+        <div class="log-entry">等待初始化...</div>
+      </div>
+    </div>
+    
+    <div class="test-section">
+      <h3>简化游戏界面</h3>
+      <div class="game-display" id="gameDisplay"></div>
+    </div>
+  </div>
+
+  <script>
+    // 简化的游戏类，用于测试
+    class SimpleSnakeGame {
+      constructor() {
+        this.gameRunning = false;
+        this.gameOver = false;
+        this.gamePaused = false;
+        this.direction = { x: 1, y: 0 };
+        this.nextDirection = { x: 1, y: 0 };
+        this.snake = [];
+        this.score = 0;
+        this.level = 1;
+        
+        this.log('✅ 简化游戏对象创建成功');
+        this.updateDisplay();
+      }
+      
+      log(message, type = 'info') {
+        console.log(`[SimpleSnakeGame] ${message}`);
+        const logArea = document.getElementById('logArea');
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${type}`;
+        entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+        logArea.appendChild(entry);
+        logArea.scrollTop = logArea.scrollHeight;
+      }
+      
+      updateDisplay() {
+        const stateDiv = document.getElementById('gameState');
+        stateDiv.innerHTML = `
+          <p><strong>运行状态:</strong> ${this.gameRunning ? '✅ 运行中' : '❌ 未运行'}</p>
+          <p><strong>游戏结束:</strong> ${this.gameOver ? '是' : '否'}</p>
+          <p><strong>暂停:</strong> ${this.gamePaused ? '是' : '否'}</p>
+          <p><strong>方向:</strong> (${this.direction.x}, ${this.direction.y})</p>
+          <p><strong>下次方向:</strong> (${this.nextDirection.x}, ${this.nextDirection.y})</p>
+          <p><strong>分数:</strong> ${this.score}</p>
+          <p><strong>等级:</strong> ${this.level}</p>
+          <p><strong>蛇长度:</strong> ${this.snake.length}</p>
+        `;
+      }
+      
+      handleKeyDown(e) {
+        this.log(`📝 handleKeyDown 被调用, key: ${e.key}`, 'success');
+        
+        const keyMap = {
+          'ArrowUp': { x: 0, y: -1 },
+          'ArrowDown': { x: 0, y: 1 },
+          'ArrowLeft': { x: -1, y: 0 },
+          'ArrowRight': { x: 1, y: 0 },
+          'w': { x: 0, y: -1 }, 'W': { x: 0, y: -1 },
+          's': { x: 0, y: 1 }, 'S': { x: 0, y: 1 },
+          'a': { x: -1, y: 0 }, 'A': { x: -1, y: 0 },
+          'd': { x: 1, y: 0 }, 'D': { x: 1, y: 0 }
+        };
+
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          this.log(`🎯 识别到方向键: ${e.key} -> (${keyMap[e.key].x}, ${keyMap[e.key].y})`, 'success');
+          this.setDirectionFromKey(keyMap[e.key]);
+        }
+
+        if (e.key === ' ' || e.key === 'Escape') {
+          e.preventDefault();
+          this.log('⏸️ 暂停键被按下', 'success');
+          this.togglePause();
+        }
+      }
+      
+      setDirectionFromKey(dir) {
+        this.log(`🔄 setDirectionFromKey 被调用: (${dir.x}, ${dir.y})`);
+        
+        if (dir.x === -this.direction.x && dir.y === -this.direction.y) {
+          this.log('⚠️ 方向相反，忽略');
+          return;
+        }
+        
+        this.nextDirection = dir;
+        this.log(`✅ 方向已更新: nextDirection = (${this.nextDirection.x}, ${this.nextDirection.y})`, 'success');
+        
+        if (!this.gameRunning || this.gameOver) {
+          this.log('🚀 游戏未运行，自动开始游戏');
+          this.startGame();
+        }
+        
+        this.updateDisplay();
+      }
+      
+      startGame() {
+        this.log('🎮 startGame 被调用');
+        
+        const centerX = 5;
+        const centerY = 5;
+        this.snake = [
+          { x: centerX, y: centerY },
+          { x: centerX - 1, y: centerY },
+          { x: centerX - 2, y: centerY }
+        ];
+        this.direction = { x: 1, y: 0 };
+        this.nextDirection = { x: 1, y: 0 };
+        
+        this.score = 0;
+        this.level = 1;
+        this.gameRunning = true;
+        this.gameOver = false;
+        this.gamePaused = false;
+        
+        this.log('✅ 游戏已开始!', 'success');
+        this.updateDisplay();
+        this.renderGrid();
+      }
+      
+      togglePause() {
+        this.gamePaused = !this.gamePaused;
+        this.log(`⏸️ 游戏${this.gamePaused ? '已暂停' : '已继续'}`, 'success');
+        this.updateDisplay();
+      }
+      
+      renderGrid() {
+        const display = document.getElementById('gameDisplay');
+        display.innerHTML = '';
+        
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 10; x++) {
+            const cell = document.createElement('div');
+            cell.className = 'grid-cell';
+            
+            // 检查是否是蛇
+            if (this.snake.some(s => s.x === x && s.y === y)) {
+              cell.classList.add('snake');
+            }
+            
+            display.appendChild(cell);
+          }
+        }
+      }
+    }
+    
+    // 全局游戏实例
+    let game = null;
+    
+    // 日志函数
+    function addLog(message, type = 'info') {
+      const logArea = document.getElementById('logArea');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      logArea.appendChild(entry);
+      logArea.scrollTop = logArea.scrollHeight;
+    }
+    
+    // 初始化
+    document.getElementById('initBtn').addEventListener('click', () => {
+      addLog('初始化游戏...', 'success');
+      game = new SimpleSnakeGame();
+      
+      // 设置键盘监听
+      const testInput = document.getElementById('testInput');
+      
+      testInput.addEventListener('keydown', (e) => {
+        addLog(`📝 输入框捕获到按键: ${e.key}`);
+        game.handleKeyDown(e);
+      });
+      
+      addLog('✅ 键盘监听已设置', 'success');
+    });
+    
+    document.getElementById('testKeyBtn').addEventListener('click', () => {
+      addLog('请在输入框中按方向键或WASD测试...', 'success');
+      document.getElementById('testInput').focus();
+    });
+    
+    document.getElementById('testStartBtn').addEventListener('click', () => {
+      if (game) {
+        game.startGame();
+      } else {
+        addLog('❌ 请先初始化游戏', 'error');
+      }
+    });
+    
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      document.getElementById('logArea').innerHTML = '<div class="log-entry">日志已清空</div>';
+    });
+    
+    // 自动聚焦到输入框
+    document.getElementById('testInput').focus();
+    
+    console.log('%c🎮 贪吃蛇游戏逻辑测试已启动', 'font-size: 16px; font-weight: bold; color: #00ffc2;');
+    console.log('%c请点击"初始化游戏"按钮开始测试', 'font-size: 12px; color: #ffd700;');
+  </script>
+</body>
+</html>

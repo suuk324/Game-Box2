@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇 - Snake</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      user-select: none;
+      overflow: hidden;
+    }
+    
+    .game-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      max-width: 600px;
+      gap: 6px;
+    }
+    
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #1a1a24;
+      border-radius: 6px;
+      border: 1px solid #2a2a3a;
+      flex-shrink: 0;
+    }
+    
+    .title { font-size: 14px; font-weight: 700; color: #00ffc2; }
+    .score-panel { display: flex; gap: 12px; align-items: center; }
+    .stat { text-align: center; }
+    .stat-label { font-size: 8px; color: #666; text-transform: uppercase; }
+    .stat-value { font-size: 14px; font-weight: 700; color: #00ffc2; }
+    
+    .mode-badge {
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+      color: #0a0a0f;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    
+    .canvas-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a24;
+      border: 3px solid #00ffc2;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(0, 255, 194, 0.3), inset 0 0 30px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      padding: 3px;
+    }
+    
+    .canvas-container {
+      position: relative;
+      background: #050508;
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    #gameCanvas { display: block; width: 100%; height: 100%; }
+    
+    .game-footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #1a1a24;
+      border-radius: 8px;
+      border: 1px solid #2a2a3a;
+      flex-shrink: 0;
+    }
+    
+    .btn-small {
+      background: #2a2a3a;
+      color: #00ffc2;
+      border: 1px solid #3a3a4a;
+      padding: 8px 16px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+    .btn-small:hover { background: #3a3a4a; box-shadow: 0 0 10px rgba(0, 255, 194, 0.3); }
+    .btn-small.active { background: #00ffc2; color: #0a0a0f; }
+    
+    .instructions { font-size: 10px; color: #666; text-align: center; }
+    .instructions span { color: #00ffc2; }
+    
+    /* 成就通知 */
+    .achievement-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: linear-gradient(135deg, #ffd700, #ffaa00);
+      color: #0a0a0f;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+      z-index: 1000;
+      transition: transform 0.5s ease;
+    }
+    .achievement-toast.show { transform: translateX(-50%) translateY(0); }
+    
+    /* 设置面板 */
+    .settings-panel {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(10, 10, 15, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px;
+      z-index: 100;
+    }
+    .settings-panel.show { display: flex; }
+    
+    .settings-title { font-size: 20px; font-weight: 700; color: #00ffc2; margin-bottom: 8px; }
+    .setting-item { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+    .setting-label { font-size: 12px; color: #888; min-width: 40px; }
+    
+    .speed-selector, .grid-selector {
+      display: flex;
+      gap: 6px;
+    }
+    .speed-btn, .grid-btn {
+      width: 40px;
+      height: 32px;
+      background: #2a2a3a;
+      border: 1px solid #3a3a4a;
+      color: #888;
+      font-size: 12px;
+      font-family: 'Orbitron';
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .speed-btn.active, .grid-btn.active { 
+      background: #00ffc2; 
+      color: #0a0a0f;
+      border-color: #00ffc2;
+    }
+    
+    .mode-selector { display: flex; gap: 10px; }
+    .mode-btn {
+      padding: 10px 16px;
+      background: #2a2a3a;
+      border: 1px solid #3a3a4a;
+      color: #888;
+      font-size: 11px;
+      font-family: 'Orbitron';
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .mode-btn.active { background: #00ffc2; color: #0a0a0f; border-color: #00ffc2; }
+    .mode-btn.locked { opacity: 0.5; cursor: not-allowed; }
+    
+    /* 成就面板 */
+    .achievements-panel {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(10, 10, 15, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 10px;
+      overflow-y: auto;
+      z-index: 100;
+    }
+    .achievements-panel.show { display: flex; }
+    
+    .achievements-title { font-size: 20px; font-weight: 700; color: #ffd700; margin-bottom: 12px; }
+    
+    .achievement-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: #1a1a24;
+      border-radius: 8px;
+      border: 1px solid #2a2a3a;
+      width: 100%;
+      margin: 4px 0;
+    }
+    .achievement-item.unlocked { border-color: #ffd700; background: rgba(255, 215, 0, 0.1); }
+    .achievement-icon { font-size: 28px; }
+    .achievement-info { flex: 1; }
+    .achievement-name { font-size: 13px; color: #fff; }
+    .achievement-desc { font-size: 10px; color: #888; }
+    .achievement-status { font-size: 12px; color: #ffd700; }
+    
+    /* 道具栏 */
+    .powerup-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 8px;
+      background: #1a1a24;
+      border-radius: 4px;
+    }
+    .powerup-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      background: #2a2a3a;
+      border-radius: 4px;
+      font-size: 8px;
+    }
+    .powerup-item.active { background: #00ffc2; color: #0a0a0f; }
+    .powerup-icon { font-size: 12px; }
+    
+    /* 覆盖层通用样式 */
+    /* 开始界面放大 */
+    .start-features {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .feature-tag {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 10px;
+    }
+    .feature-tag.gold { background: rgba(255, 215, 0, 0.2); color: #ffd700; }
+    .feature-tag.blue { background: rgba(0, 191, 255, 0.2); color: #00bfff; }
+    .feature-tag.red { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+    
+    .start-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    
+    .overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(10, 10, 15, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .overlay-icon { font-size: 48px; }
+    .overlay-title { font-size: 24px; font-weight: 700; color: #00ffc2; }
+    .overlay-title.game-over { color: #ff4757; }
+    .overlay-title.win { color: #ffd700; }
+    
+    .overlay-stats { display: flex; gap: 20px; margin: 8px 0; }
+    .overlay-stat { text-align: center; }
+    .overlay-stat-label { font-size: 10px; color: #888; text-transform: uppercase; }
+    .overlay-stat-value { font-size: 20px; font-weight: 700; color: #fff; }
+    
+    .btn {
+      background: linear-gradient(135deg, #00ffc2, #00d4a0);
+      color: #0a0a0f;
+      border: none;
+      padding: 12px 32px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .btn:hover { transform: scale(1.05); }
+    
+    .new-record { color: #ffd700; font-size: 14px; animation: pulse 0.5s infinite alternate; }
+    @keyframes pulse { from { opacity: 0.7; } to { opacity: 1; } }
+    
+    /* 操作提示 */
+    .hint {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 255, 194, 0.2);
+      color: #00ffc2;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .hint.show { opacity: 1; }
+    
+    /* 道具获得提示 */
+    .powerup-hint {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 0 10px currentColor;
+    }
+    .powerup-hint.show { animation: floatUp 1s forwards; }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -50%); }
+      100% { opacity: 0; transform: translate(-50%, -150%); }
+    }
+    
+    /* 移动端控制 */
+    .mobile-controls { display: none; gap: 3px; margin-top: 4px; }
+    .mobile-btn {
+      width: 36px; height: 36px;
+      background: #2a2a3a;
+      border: 2px solid #3a3a4a;
+      border-radius: 6px;
+      color: #00ffc2;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-btn:active { background: #00ffc2; color: #0a0a0f; }
+    .mobile-row { display: flex; gap: 3px; justify-content: center; }
+    .mobile-spacer { width: 36px; height: 36px; }
+    
+    @media (max-width: 768px) and (pointer: coarse) {
+      .mobile-controls { display: flex; flex-direction: column; align-items: center; }
+      .game-footer .instructions { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 成就通知 -->
+  <div class="achievement-toast" id="achievementToast"></div>
+  
+  <div class="game-wrapper">
+    <div class="game-header">
+      <div class="title">🐍 贪吃蛇</div>
+      <div class="score-panel">
+        <div class="mode-badge" id="modeBadge">经典</div>
+        <div class="stat">
+          <div class="stat-label">分数</div>
+          <div class="stat-value" id="score">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">等级</div>
+          <div class="stat-value" id="level">1</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">最高</div>
+          <div class="stat-value" id="highScore">0</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="canvas-wrapper">
+      <div class="canvas-container">
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- 道具栏 -->
+        <div class="powerup-bar" id="powerupBar" style="position: absolute; top: 5px; right: 5px;">
+          <div class="powerup-item" id="shieldIndicator">
+            <span class="powerup-icon">🛡️</span>
+            <span id="shieldTime">0s</span>
+          </div>
+          <div class="powerup-item" id="speedIndicator">
+            <span class="powerup-icon">⚡</span>
+            <span id="speedTime">0s</span>
+          </div>
+        </div>
+        
+        <!-- 开始界面 -->
+        <div class="overlay show" id="startOverlay">
+          <div class="overlay-icon">🐍</div>
+          <div class="overlay-title">贪吃蛇</div>
+          <div class="start-features">
+            <span class="feature-tag gold">🏆 成就系统</span>
+            <span class="feature-tag blue">⚡ 道具系统</span>
+            <span class="feature-tag red">💣 多种模式</span>
+          </div>
+          <div class="start-btn-group">
+            <button class="btn" id="startBtn">开始游戏</button>
+            <div style="display: flex; gap: 12px;">
+              <button class="btn-small" id="settingsBtn">⚙️ 设置</button>
+              <button class="btn-small" id="achievementsBtn">🏆 成就</button>
+            </div>
+          </div>
+          <div style="font-size: 11px; color: #666; margin-top: 12px;">
+            按 <span style="color: #00ffc2;">方向键/WASD</span> 开始
+          </div>
+        </div>
+        
+        <!-- 设置面板 -->
+        <div class="settings-panel" id="settingsPanel">
+          <div class="settings-title">⚙️ 游戏设置</div>
+          
+          <div class="setting-item">
+            <span class="setting-label">速度</span>
+            <div class="speed-selector">
+              <button class="speed-btn" data-speed="1">1</button>
+              <button class="speed-btn active" data-speed="2">2</button>
+              <button class="speed-btn" data-speed="3">3</button>
+              <button class="speed-btn" data-speed="4">4</button>
+              <button class="speed-btn" data-speed="5">5</button>
+            </div>
+          </div>
+          
+          <div class="setting-item">
+            <span class="setting-label">网格</span>
+            <div class="grid-selector">
+              <button class="grid-btn" data-grid="15">15x15</button>
+              <button class="grid-btn active" data-grid="20">20x20</button>
+              <button class="grid-btn" data-grid="25">25x25</button>
+            </div>
+          </div>
+          
+          <div class="setting-item" style="flex-direction: column; gap: 6px;">
+            <span class="setting-label">模式</span>
+            <div class="mode-selector">
+              <button class="mode-btn active" data-mode="classic">经典</button>
+              <button class="mode-btn" data-mode="challenge">挑战</button>
+              <button class="mode-btn" data-mode="timed">计时</button>
+            </div>
+          </div>
+          
+          <div class="setting-item">
+            <span class="setting-label">音效</span>
+            <button class="btn-small active" id="soundToggle">开</button>
+          </div>
+          
+          <button class="btn" id="closeSettingsBtn">确定</button>
+        </div>
+        
+        <!-- 成就面板 -->
+        <div class="achievements-panel" id="achievementsPanel">
+          <div class="achievements-title">🏆 成就列表</div>
+          <div id="achievementsList"></div>
+          <button class="btn" id="closeAchievementsBtn">返回</button>
+        </div>
+        
+        <!-- 游戏结束 -->
+        <div class="overlay" id="gameOverOverlay">
+          <div class="overlay-icon">💀</div>
+          <div class="overlay-title game-over" id="gameOverTitle">游戏结束</div>
+          <div class="overlay-stats">
+            <div class="overlay-stat">
+              <div class="overlay-stat-label">分数</div>
+              <div class="overlay-stat-value" id="finalScore">0</div>
+            </div>
+            <div class="overlay-stat">
+              <div class="overlay-stat-label">等级</div>
+              <div class="overlay-stat-value" id="finalLevel">1</div>
+            </div>
+            <div class="overlay-stat">
+              <div class="overlay-stat-label">时间</div>
+              <div class="overlay-stat-value" id="finalTime">0s</div>
+            </div>
+          </div>
+          <div class="new-record" id="newRecord" style="display: none;">🏆 新纪录！</div>
+          <div id="unlockedAchievement" style="color: #ffd700; font-size: 12px;"></div>
+          <button class="btn" id="restartBtn">再来一局</button>
+        </div>
+        
+        <!-- 道具提示 -->
+        <div class="powerup-hint" id="powerupHint"></div>
+        
+        <!-- 操作提示 -->
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+    
+    <div class="game-footer">
+      <button class="btn-small" id="pauseBtn">暂停</button>
+      <div class="instructions">
+        <span>方向键</span> 移动 · <span>空格</span> 暂停 · <span>穿墙</span>循环
+      </div>
+    </div>
+    
+    <div class="mobile-controls">
+      <div class="mobile-row">
+        <div class="mobile-spacer"></div>
+        <div class="mobile-btn" data-dir="up">▲</div>
+        <div class="mobile-spacer"></div>
+      </div>
+      <div class="mobile-row">
+        <div class="mobile-btn" data-dir="left">◀</div>
+        <div class="mobile-btn" data-dir="down">▼</div>
+        <div class="mobile-btn" data-dir="right">▶</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 音效管理器
+    class SoundManager {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+        this.init();
+      }
+      
+      init() {
+        try {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+          console.log('Audio not supported');
+        }
+      }
+      
+      resume() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      
+      play(type) {
+        if (!this.enabled || !this.ctx) return;
+        this.resume();
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        const now = this.ctx.currentTime;
+        
+        switch(type) {
+          case 'eat':
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+            break;
+          case 'eatGold':
+            osc.frequency.setValueAtTime(523, now);
+            osc.frequency.setValueAtTime(659, now + 0.05);
+            osc.frequency.setValueAtTime(784, now + 0.1);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+            break;
+          case 'powerup':
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.3);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.3);
+            break;
+          case 'levelup':
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554, now + 0.1);
+            osc.frequency.setValueAtTime(659, now + 0.2);
+            osc.frequency.setValueAtTime(880, now + 0.3);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+            break;
+          case 'death':
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.5);
+            break;
+          case 'gameover':
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+            osc.frequency.setValueAtTime(200, now + 0.4);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.7);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+            osc.start(now);
+            osc.stop(now + 0.7);
+            break;
+        }
+      }
+    }
+
+    // 成就系统
+    const ACHIEVEMENTS = [
+      { id: 'first', name: '初出茅庐', desc: '获得50分', icon: '🐣', target: 50 },
+      { id: 'century', name: '百分达成', desc: '获得100分', icon: '💯', target: 100 },
+      { id: 'speedster', name: '极速狂魔', desc: '达到5级', icon: '⚡', targetLevel: 5 },
+      { id: 'survivor', name: '生存大师', desc: '存活60秒', icon: '🕐', targetTime: 60 },
+      { id: 'gourmet', name: '美食家', desc: '吃满20个食物', icon: '🍽️', targetFoods: 20 },
+      { id: 'shield', name: '铜墙铁壁', desc: '使用护盾', icon: '🛡️', requireShield: true },
+      { id: 'bomb', name: '爆破专家', desc: '使用炸弹', icon: '💣', requireBomb: true },
+      { id: 'portal', name: '空间穿梭', desc: '使用传送门', icon: '🌀', requirePortal: true },
+      { id: 'master', name: '贪吃大师', desc: '获得500分', icon: '👑', target: 500 },
+      { id: 'legend', name: '传奇蛇王', desc: '获得1000分', icon: '🏆', target: 1000 }
+    ];
+
+    class SnakeGame {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.sound = new SoundManager();
+        
+        // 游戏设置
+        this.settings = {
+          speedLevel: 2,
+          gridSize: 20,
+          mode: 'classic',
+          soundEnabled: true
+        };
+        
+        // 加载保存的设置
+        this.loadSettings();
+        
+        // 游戏配置
+        this.cols = this.settings.gridSize;
+        this.rows = this.settings.gridSize;
+        this.baseSpeed = [200, 150, 120, 90, 70][this.settings.speedLevel - 1];
+        
+        // 游戏状态
+        this.snake = [];
+        this.direction = { x: 1, y: 0 };
+        this.nextDirection = { x: 1, y: 0 };
+        this.foods = [];
+        this.obstacles = [];
+        this.powerups = [];
+        
+        this.score = 0;
+        this.level = 1;
+        this.highScore = parseInt(localStorage.getItem('snakeHighScore') || '0');
+        this.foodsEaten = 0;
+        this.gameTime = 0;
+        this.lastTimestamp = 0;
+        
+        this.gameRunning = false;
+        this.gameOver = false;
+        this.gamePaused = false;
+        this.gameLoopId = null;
+        this.pulse = 0;
+        
+        // 道具状态
+        this.shieldTime = 0;
+        this.speedBoostTime = 0;
+        this.portalPairs = [];
+        
+        // 成就
+        this.achievements = JSON.parse(localStorage.getItem('snakeAchievements') || '{}');
+        this.unlockedThisGame = [];
+        
+        // 提示
+        this.currentHint = '';
+        this.hintTimer = 0;
+        
+        // 危险预警
+        this.dangerLevel = 0;
+        
+        // 粒子效果（必须在init()调用draw()之前初始化）
+        this.particles = [];
+        
+        // 预设障碍物(挑战模式)
+        this.challengeObstacles = [];
+        
+        // 颜色
+        this.colors = {
+          background: '#050508',
+          grid: '#0a0a12',
+          snakeHead: '#00ffc2',
+          snakeBody: '#00d4a0',
+          food: '#ff4757',
+          foodGold: '#ffd700',
+          foodBlue: '#00bfff',
+          obstacle: '#444455',
+          shield: '#9b59b6',
+          speedBoost: '#f39c12',
+          portal: '#3498db',
+          bomb: '#e74c3c',
+          border: '#00ffc2',
+          danger: 'rgba(255, 71, 87, 0.3)'
+        };
+        
+        this.init();
+      }
+      
+      init() {
+        this.updateDisplay();
+        this.bindEvents();
+        this.renderAchievements();
+        this.resizeCanvas();
+        this.draw();
+        
+        // 立即设置键盘监听器，确保在任何其他代码之前准备好
+        this.setupKeyboardListeners();
+      }
+      
+      setupKeyboardListeners() {
+        // 保存game实例引用
+        const game = this;
+        
+        // 直接处理函数
+        const handleKey = (e) => {
+          // 始终处理键盘事件，不管焦点在哪里
+          game.handleKeyDown(e);
+        };
+        
+        // 监听 document 的键盘事件（主要）
+        document.addEventListener('keydown', handleKey, true); // 使用捕获阶段
+        
+        // 监听 window 的键盘事件（备用）
+        window.addEventListener('keydown', handleKey, true); // 使用捕获阶段
+        
+        // 监听 body 的键盘事件
+        document.body.addEventListener('keydown', handleKey, true);
+        
+        // 确保body可以获得焦点
+        document.body.setAttribute('tabindex', '0');
+        document.body.focus();
+        
+        // 监听来自父页面的键盘事件转发
+        window.addEventListener('message', (event) => {
+          if (event.data?.type === 'gameKeydown') {
+            const e = event.data;
+            game.handleKeyDown({
+              key: e.key,
+              code: e.code,
+              ctrlKey: e.ctrlKey,
+              shiftKey: e.shiftKey,
+              altKey: e.altKey
+            });
+          }
+        });
+      }
+      
+      loadSettings() {
+        const saved = localStorage.getItem('snakeSettings');
+        if (saved) {
+          const s = JSON.parse(saved);
+          Object.assign(this.settings, s);
+          this.sound.enabled = this.settings.soundEnabled;
+        }
+      }
+      
+      saveSettings() {
+        localStorage.setItem('snakeSettings', JSON.stringify(this.settings));
+      }
+      
+      resizeCanvas() {
+        const container = document.querySelector('.canvas-container');
+        if (container) {
+          const rect = container.getBoundingClientRect();
+          this.canvas.width = rect.width;
+          this.canvas.height = rect.height;
+          
+          this.gridSize = Math.min(
+            Math.floor(rect.width / this.cols),
+            Math.floor(rect.height / this.rows)
+          );
+          
+          // 画布居中偏移
+          this.offsetX = (rect.width - this.gridSize * this.cols) / 2;
+          this.offsetY = (rect.height - this.gridSize * this.rows) / 2;
+        }
+      }
+      
+      bindEvents() {
+        // 所有按钮点击后恢复body焦点
+        const focusBodyAfterClick = (handler) => {
+          return (e) => {
+            handler(e);
+            setTimeout(() => document.body.focus(), 10);
+          };
+        };
+        
+        document.getElementById('startBtn').addEventListener('click', focusBodyAfterClick(() => this.startGame()));
+        document.getElementById('restartBtn').addEventListener('click', focusBodyAfterClick(() => this.startGame()));
+        document.getElementById('pauseBtn').addEventListener('click', focusBodyAfterClick(() => this.togglePause()));
+        document.getElementById('settingsBtn').addEventListener('click', focusBodyAfterClick(() => this.showSettings()));
+        document.getElementById('achievementsBtn').addEventListener('click', focusBodyAfterClick(() => this.showAchievements()));
+        document.getElementById('closeSettingsBtn').addEventListener('click', focusBodyAfterClick(() => this.hideSettings()));
+        document.getElementById('closeAchievementsBtn').addEventListener('click', focusBodyAfterClick(() => this.hideAchievements()));
+        
+        document.getElementById('soundToggle').addEventListener('click', () => {
+          this.settings.soundEnabled = !this.settings.soundEnabled;
+          this.sound.enabled = this.settings.soundEnabled;
+          document.getElementById('soundToggle').textContent = this.settings.soundEnabled ? '开' : '关';
+          document.getElementById('soundToggle').classList.toggle('active', this.settings.soundEnabled);
+          this.saveSettings();
+          document.body.focus();
+        });
+        
+        // 速度选择
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.settings.speedLevel = parseInt(btn.dataset.speed);
+            this.baseSpeed = [200, 150, 120, 90, 70][this.settings.speedLevel - 1];
+            this.saveSettings();
+            document.body.focus();
+          });
+        });
+        
+        // 网格选择
+        document.querySelectorAll('.grid-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.settings.gridSize = parseInt(btn.dataset.grid);
+            this.saveSettings();
+            document.body.focus();
+          });
+        });
+        
+        // 模式选择
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.classList.contains('locked')) return;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.settings.mode = btn.dataset.mode;
+            this.saveSettings();
+            document.body.focus();
+          });
+        });
+        
+        // 移动端控制
+        document.querySelectorAll('.mobile-btn').forEach(btn => {
+          // 防止按钮获得焦点
+          btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            this.sound.resume();
+            this.setDirection(btn.dataset.dir);
+          });
+          btn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            this.sound.resume();
+            this.setDirection(btn.dataset.dir);
+          });
+          // 阻止按钮获得焦点
+          btn.setAttribute('tabindex', '-1');
+        });
+        
+        window.addEventListener('resize', () => {
+          this.resizeCanvas();
+          this.draw();
+        });
+      }
+      
+      showSettings() {
+        document.getElementById('settingsPanel').classList.add('show');
+      }
+      
+      hideSettings() {
+        document.getElementById('settingsPanel').classList.remove('show');
+      }
+      
+      showAchievements() {
+        document.getElementById('achievementsPanel').classList.add('show');
+        this.renderAchievements();
+      }
+      
+      hideAchievements() {
+        document.getElementById('achievementsPanel').classList.remove('show');
+      }
+      
+      renderAchievements() {
+        const list = document.getElementById('achievementsList');
+        list.innerHTML = ACHIEVEMENTS.map(a => `
+          <div class="achievement-item ${this.achievements[a.id] ? 'unlocked' : ''}">
+            <span class="achievement-icon">${a.icon}</span>
+            <div class="achievement-info">
+              <div class="achievement-name">${a.name}</div>
+              <div class="achievement-desc">${a.desc}</div>
+            </div>
+            <span class="achievement-status">${this.achievements[a.id] ? '✓' : '?'}</span>
+          </div>
+        `).join('');
+      }
+      
+      unlockAchievement(id) {
+        if (this.achievements[id] || this.unlockedThisGame.includes(id)) return;
+        
+        const achievement = ACHIEVEMENTS.find(a => a.id === id);
+        if (!achievement) return;
+        
+        this.achievements[id] = true;
+        this.unlockedThisGame.push(id);
+        localStorage.setItem('snakeAchievements', JSON.stringify(this.achievements));
+        
+        // 显示通知
+        this.showAchievementToast(achievement);
+      }
+      
+      showAchievementToast(achievement) {
+        const toast = document.getElementById('achievementToast');
+        toast.innerHTML = `${achievement.icon} 成就解锁: ${achievement.name}`;
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2500);
+      }
+      
+      checkAchievements() {
+        if (this.score >= 50) this.unlockAchievement('first');
+        if (this.score >= 100) this.unlockAchievement('century');
+        if (this.score >= 500) this.unlockAchievement('master');
+        if (this.score >= 1000) this.unlockAchievement('legend');
+        if (this.level >= 5) this.unlockAchievement('speedster');
+        if (this.gameTime >= 60) this.unlockAchievement('survivor');
+        if (this.foodsEaten >= 20) this.unlockAchievement('gourmet');
+      }
+      
+      handleKeyDown(e) {
+        // 方向键和WASD映射
+        const keyMap = {
+          'ArrowUp': { x: 0, y: -1 },
+          'ArrowDown': { x: 0, y: 1 },
+          'ArrowLeft': { x: -1, y: 0 },
+          'ArrowRight': { x: 1, y: 0 },
+          'w': { x: 0, y: -1 }, 'W': { x: 0, y: -1 },
+          's': { x: 0, y: 1 }, 'S': { x: 0, y: 1 },
+          'a': { x: -1, y: 0 }, 'A': { x: -1, y: 0 },
+          'd': { x: 1, y: 0 }, 'D': { x: 1, y: 0 }
+        };
+
+        // 处理方向键和WASD
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          e.stopPropagation(); // 阻止事件冒泡
+          this.sound.resume();
+          this.setDirectionFromKey(keyMap[e.key]);
+          return;
+        }
+
+        // 处理暂停键
+        if (e.key === ' ' || e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.togglePause();
+        }
+      }
+
+      setDirectionFromKey(dir) {
+        if (dir.x === -this.direction.x && dir.y === -this.direction.y) return;
+        this.nextDirection = dir;
+        
+        // 如果游戏未开始或已结束，开始新游戏
+        if (!this.gameRunning || this.gameOver) {
+          this.startGame();
+        }
+      }
+
+      setDirection(dir) {
+        const dirMap = {
+          'up': { x: 0, y: -1 },
+          'down': { x: 0, y: 1 },
+          'left': { x: -1, y: 0 },
+          'right': { x: 1, y: 0 }
+        };
+        
+        if (dirMap[dir]) {
+          const newDir = dirMap[dir];
+          if (newDir.x === -this.direction.x && newDir.y === -this.direction.y) return;
+          this.nextDirection = newDir;
+          
+          if (!this.gameRunning || this.gameOver) {
+            this.startGame();
+          }
+        }
+      }
+
+      startGame() {
+        // 应用新设置
+        this.cols = this.settings.gridSize;
+        this.rows = this.settings.gridSize;
+        this.baseSpeed = [200, 150, 120, 90, 70][this.settings.speedLevel - 1];
+        
+        // 初始化蛇
+        const centerX = Math.floor(this.cols / 2);
+        const centerY = Math.floor(this.rows / 2);
+        this.snake = [
+          { x: centerX, y: centerY },
+          { x: centerX - 1, y: centerY },
+          { x: centerX - 2, y: centerY }
+        ];
+        this.direction = { x: 1, y: 0 };
+        this.nextDirection = { x: 1, y: 0 };
+        
+        // 重置状态
+        this.score = 0;
+        this.level = 1;
+        this.foodsEaten = 0;
+        this.gameTime = 0;
+        this.lastTimestamp = 0;
+        this.gameRunning = true;
+        this.gameOver = false;
+        this.gamePaused = false;
+        this.particles = [];
+        this.powerups = [];
+        this.shieldTime = 0;
+        this.speedBoostTime = 0;
+        this.portalPairs = [];
+        this.unlockedThisGame = [];
+        this.hintTimer = 0;
+        this.currentHint = '';
+        
+        // 挑战模式预设障碍物
+        this.obstacles = [];
+        if (this.settings.mode === 'challenge') {
+          this.generateChallengeObstacles();
+        }
+        
+        // 生成初始食物
+        this.spawnFood();
+        this.spawnPowerup();
+        
+        this.updateDisplay();
+        this.resizeCanvas();
+
+        document.getElementById('startOverlay').classList.remove('show');
+        document.getElementById('gameOverOverlay').classList.remove('show');
+        document.getElementById('pauseBtn').textContent = '暂停';
+        
+        document.getElementById('modeBadge').textContent = 
+          this.settings.mode === 'classic' ? '经典' :
+          this.settings.mode === 'challenge' ? '挑战' : '计时';
+
+        this.startGameLoop();
+        
+        // 显示操作提示
+        this.showHint('方向键/WASD移动，空格暂停');
+      }
+      
+      generateChallengeObstacles() {
+        // 挑战模式: 边缘放置一些障碍物
+        for (let i = 0; i < 8; i++) {
+          let x, y;
+          do {
+            x = Math.floor(Math.random() * this.cols);
+            y = Math.floor(Math.random() * this.rows);
+          } while (
+            Math.abs(x - this.cols/2) < 5 && Math.abs(y - this.rows/2) < 5
+          );
+          this.obstacles.push({ x, y });
+        }
+      }
+
+      startGameLoop() {
+        if (this.gameLoopId) {
+          cancelAnimationFrame(this.gameLoopId);
+        }
+        
+        let lastTime = 0;
+        const speed = this.getSpeed();
+
+        const loop = (timestamp) => {
+          if (!this.gameRunning || this.gameOver) return;
+          
+          if (this.gamePaused) {
+            this.gameLoopId = requestAnimationFrame(loop);
+            return;
+          }
+          
+          // 更新时间
+          if (this.lastTimestamp) {
+            this.gameTime += (timestamp - this.lastTimestamp) / 1000;
+          }
+          this.lastTimestamp = timestamp;
+          
+          // 道具计时
+          if (this.shieldTime > 0) this.shieldTime -= 0.1;
+          if (this.speedBoostTime > 0) this.speedBoostTime -= 0.1;
+          
+          // 提示计时
+          if (this.hintTimer > 0) {
+            this.hintTimer -= 0.1;
+            if (this.hintTimer <= 0) {
+              this.hideHint();
+            }
+          }
+
+          if (timestamp - lastTime >= speed) {
+            lastTime = timestamp;
+            this.update();
+          }
+          
+          this.gameLoopId = requestAnimationFrame(loop);
+        };
+
+        this.gameLoopId = requestAnimationFrame(loop);
+      }
+
+      getSpeed() {
+        let speed = this.baseSpeed;
+        // 每级减少
+        speed -= (this.level - 1) * 10;
+        // 速度道具加成
+        if (this.speedBoostTime > 0) speed = Math.max(40, speed - 30);
+        return Math.max(50, speed);
+      }
+      
+      showHint(text) {
+        const hint = document.getElementById('hint');
+        hint.textContent = text;
+        hint.classList.add('show');
+        this.hintTimer = 3;
+      }
+      
+      hideHint() {
+        document.getElementById('hint').classList.remove('show');
+      }
+      
+      showPowerupHint(text, color) {
+        const hint = document.getElementById('powerupHint');
+        hint.textContent = text;
+        hint.style.color = color;
+        hint.classList.remove('show');
+        void hint.offsetWidth; // 触发重排
+        hint.classList.add('show');
+      }
+
+      update() {
+        this.direction = { ...this.nextDirection };
+
+        // 计算新头部位置
+        let head = {
+          x: this.snake[0].x + this.direction.x,
+          y: this.snake[0].y + this.direction.y
+        };
+
+        // 穿墙
+        if (head.x < 0) head.x = this.cols - 1;
+        if (head.x >= this.cols) head.x = 0;
+        if (head.y < 0) head.y = this.rows - 1;
+        if (head.y >= this.rows) head.y = 0;
+
+        // 检查传送门
+        for (let i = 0; i < this.portalPairs.length; i++) {
+          const pair = this.portalPairs[i];
+          if (head.x === pair[0].x && head.y === pair[0].y) {
+            head.x = pair[1].x;
+            head.y = pair[1].y;
+            break;
+          } else if (head.x === pair[1].x && head.y === pair[1].y) {
+            head.x = pair[0].x;
+            head.y = pair[0].y;
+            break;
+          }
+        }
+        
+        // 危险检测
+        this.calculateDanger(head);
+
+        // 撞自身(无护盾)
+        if (this.shieldTime <= 0) {
+          for (let i = 0; i < this.snake.length - 1; i++) {
+            if (head.x === this.snake[i].x && head.y === this.snake[i].y) {
+              this.endGame();
+              return;
+            }
+          }
+        }
+
+        // 撞障碍物(无护盾)
+        if (this.shieldTime <= 0) {
+          for (const obs of this.obstacles) {
+            if (head.x === obs.x && head.y === obs.y) {
+              this.endGame();
+              return;
+            }
+          }
+        }
+
+        // 添加新头部
+        this.snake.unshift(head);
+
+        // 检查道具
+        for (let i = this.powerups.length - 1; i >= 0; i--) {
+          const p = this.powerups[i];
+          if (head.x === p.x && head.y === p.y) {
+            this.collectPowerup(p);
+            this.powerups.splice(i, 1);
+          }
+        }
+
+        // 检查食物
+        let ateFood = false;
+        for (let i = this.foods.length - 1; i >= 0; i--) {
+          const food = this.foods[i];
+          if (head.x === food.x && head.y === food.y) {
+            this.eatFood(food, i);
+            ateFood = true;
+            break;
+          }
+        }
+
+        if (!ateFood) {
+          this.snake.pop();
+        }
+
+        this.updateParticles();
+        this.updatePowerupIndicators();
+        this.pulse += 0.1;
+        
+        this.checkAchievements();
+        this.draw();
+      }
+      
+      calculateDanger(head) {
+        // 简单危险检测
+        let danger = 0;
+        
+        // 检查前方是否接近边界
+        if (head.x <= 1 || head.x >= this.cols - 2) danger += 0.3;
+        if (head.y <= 1 || head.y >= this.rows - 2) danger += 0.3;
+        
+        // 检查前方是否有蛇身
+        const nextX = head.x + this.direction.x;
+        const nextY = head.y + this.direction.y;
+        for (let i = 0; i < this.snake.length - 1; i++) {
+          if (Math.abs(this.snake[i].x - nextX) <= 1 && Math.abs(this.snake[i].y - nextY) <= 1) {
+            danger += 0.5;
+          }
+        }
+        
+        this.dangerLevel = danger;
+      }
+      
+      updatePowerupIndicators() {
+        const shieldEl = document.getElementById('shieldIndicator');
+        const speedEl = document.getElementById('speedIndicator');
+        
+        shieldEl.classList.toggle('active', this.shieldTime > 0);
+        speedEl.classList.toggle('active', this.speedBoostTime > 0);
+        
+        document.getElementById('shieldTime').textContent = Math.ceil(this.shieldTime) + 's';
+        document.getElementById('speedTime').textContent = Math.ceil(this.speedBoostTime) + 's';
+      }
+
+      collectPowerup(powerup) {
+        switch(powerup.type) {
+          case 'shield':
+            this.shieldTime = 5;
+            this.unlockAchievement('shield');
+            this.sound.play('powerup');
+            this.showPowerupHint('🛡️ 护盾激活!', this.colors.shield);
+            break;
+          case 'speed':
+            this.speedBoostTime = 5;
+            this.sound.play('powerup');
+            this.showPowerupHint('⚡ 加速激活!', this.colors.speedBoost);
+            break;
+          case 'bomb':
+            // 移除3节蛇尾
+            for (let i = 0; i < 3 && this.snake.length > 1; i++) {
+              this.snake.pop();
+            }
+            this.unlockAchievement('bomb');
+            this.sound.play('death');
+            this.showPowerupHint('💣 爆炸! 损失3节', this.colors.bomb);
+            break;
+          case 'portal':
+            // 创建传送门对
+            let p1, p2;
+            do {
+              p1 = { x: Math.floor(Math.random() * this.cols), y: Math.floor(Math.random() * this.rows) };
+              p2 = { x: Math.floor(Math.random() * this.cols), y: Math.floor(Math.random() * this.rows) };
+            } while (
+              p1.x === p2.x && p1.y === p2.y ||
+              this.snake.some(s => s.x === p1.x && s.y === p1.y) ||
+              this.snake.some(s => s.x === p2.x && s.y === p2.y)
+            );
+            
+            this.portalPairs.push([p1, p2]);
+            this.unlockAchievement('portal');
+            this.sound.play('powerup');
+            this.showPowerupHint('🌀 传送门开启!', this.colors.portal);
+            break;
+        }
+      }
+
+      eatFood(food, index) {
+        this.foods.splice(index, 1);
+        this.foodsEaten++;
+        
+        switch(food.type) {
+          case 'gold':
+            this.score += 20;
+            this.createParticles(food.x, food.y, this.colors.foodGold);
+            this.sound.play('eatGold');
+            break;
+          case 'blue':
+            this.score += 10;
+            this.createParticles(food.x, food.y, this.colors.foodBlue);
+            this.sound.play('eat');
+            break;
+          default:
+            this.score += 10;
+            this.createParticles(food.x, food.y, this.colors.food);
+            this.sound.play('eat');
+        }
+
+        // 每3个食物升级
+        if (this.foodsEaten % 3 === 0) {
+          this.level++;
+          this.sound.play('levelup');
+          this.showHint(`⚡ 等级提升! 速度加快`);
+          
+          // 挑战模式增加障碍物
+          if (this.settings.mode === 'challenge' && this.obstacles.length < 15) {
+            this.addObstacle();
+          }
+          
+          this.startGameLoop();
+        }
+
+        this.spawnFood();
+        if (Math.random() < 0.3) this.spawnPowerup();
+        this.updateDisplay();
+      }
+
+      spawnFood() {
+        const types = ['normal', 'normal', 'normal', 'gold', 'blue'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        
+        let pos;
+        let attempts = 0;
+        do {
+          pos = { x: Math.floor(Math.random() * this.cols), y: Math.floor(Math.random() * this.rows) };
+          attempts++;
+        } while (
+          attempts < 100 && (
+            this.snake.some(s => s.x === pos.x && s.y === pos.y) ||
+            this.obstacles.some(o => o.x === pos.x && o.y === pos.y) ||
+            this.foods.some(f => f.x === pos.x && f.y === pos.y) ||
+            this.powerups.some(p => p.x === pos.x && p.y === pos.y)
+          )
+        );
+        
+        this.foods.push({ ...pos, type });
+      }
+      
+      spawnPowerup() {
+        if (this.powerups.length >= 2) return;
+        
+        const types = ['shield', 'speed', 'bomb', 'portal'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        
+        let pos;
+        let attempts = 0;
+        do {
+          pos = { x: Math.floor(Math.random() * this.cols), y: Math.floor(Math.random() * this.rows) };
+          attempts++;
+        } while (
+          attempts < 50 && (
+            this.snake.some(s => s.x === pos.x && s.y === pos.y) ||
+            this.obstacles.some(o => o.x === pos.x && o.y === pos.y) ||
+            this.foods.some(f => f.x === pos.x && f.y === pos.y) ||
+            this.powerups.some(p => p.x === pos.x && p.y === pos.y)
+          )
+        );
+        
+        if (attempts < 50) {
+          this.powerups.push({ ...pos, type });
+        }
+      }
+
+      addObstacle() {
+        let pos;
+        let attempts = 0;
+        const centerX = Math.floor(this.cols / 2);
+        const centerY = Math.floor(this.rows / 2);
+        
+        do {
+          pos = { x: Math.floor(Math.random() * this.cols), y: Math.floor(Math.random() * this.rows) };
+          attempts++;
+        } while (
+          attempts < 50 && (
+            this.snake.some(s => Math.abs(s.x - pos.x) < 3 && Math.abs(s.y - pos.y) < 3) ||
+            this.obstacles.some(o => o.x === pos.x && o.y === pos.y) ||
+            (Math.abs(pos.x - centerX) < 4 && Math.abs(pos.y - centerY) < 4)
+          )
+        );
+        
+        if (attempts < 50) {
+          this.obstacles.push(pos);
+        }
+      }
+
+      createParticles(x, y, color) {
+        for (let i = 0; i < 10; i++) {
+          const angle = (Math.PI * 2 * i) / 10;
+          const speed = 2 + Math.random() * 2;
+          this.particles.push({
+            x: x + 0.5, y: y + 0.5,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            color: color
+          });
+        }
+      }
+
+      updateParticles() {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * 0.05;
+          p.y += p.vy * 0.05;
+          p.life -= 0.03;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+      }
+
+      endGame() {
+        this.gameRunning = false;
+        this.gameOver = true;
+        this.sound.play('gameover');
+        
+        const isNewRecord = this.score > this.highScore;
+        if (isNewRecord) {
+          this.highScore = this.score;
+          localStorage.setItem('snakeHighScore', this.highScore.toString());
+        }
+        
+        document.getElementById('finalScore').textContent = this.score;
+        document.getElementById('finalLevel').textContent = this.level;
+        document.getElementById('finalTime').textContent = Math.floor(this.gameTime) + 's';
+        document.getElementById('newRecord').style.display = isNewRecord ? 'block' : 'none';
+        
+        // 显示本局解锁的成就
+        if (this.unlockedThisGame.length > 0) {
+          const names = this.unlockedThisGame.map(id => 
+            ACHIEVEMENTS.find(a => a.id === id)?.icon + ' ' + ACHIEVEMENTS.find(a => a.id === id)?.name
+          ).join(' ');
+          document.getElementById('unlockedAchievement').textContent = names;
+        } else {
+          document.getElementById('unlockedAchievement').textContent = '';
+        }
+        
+        document.getElementById('gameOverOverlay').classList.add('show');
+        this.checkAchievements();
+        this.updateDisplay();
+        
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'gameOver', game: 'snake', score: this.score }, '*');
+        }
+      }
+
+      togglePause() {
+        if (this.gameOver || !this.gameRunning) return;
+        
+        this.gamePaused = !this.gamePaused;
+        document.getElementById('pauseBtn').textContent = this.gamePaused ? '继续' : '暂停';
+        
+        if (!this.gamePaused) {
+          this.startGameLoop();
+        }
+      }
+
+      updateDisplay() {
+        document.getElementById('score').textContent = this.score;
+        document.getElementById('level').textContent = this.level;
+        document.getElementById('highScore').textContent = this.highScore;
+      }
+
+      draw() {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+
+        // 清空画布
+        ctx.fillStyle = this.colors.background;
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        // 绘制游戏区域背景
+        ctx.fillStyle = '#080810';
+        ctx.fillRect(this.offsetX, this.offsetY, this.cols * gs, this.rows * gs);
+
+        // 绘制网格
+        ctx.strokeStyle = this.colors.grid;
+        ctx.lineWidth = 0.5;
+        for (let x = 0; x <= this.cols; x++) {
+          ctx.beginPath();
+          ctx.moveTo(this.offsetX + x * gs, this.offsetY);
+          ctx.lineTo(this.offsetX + x * gs, this.offsetY + this.rows * gs);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= this.rows; y++) {
+          ctx.beginPath();
+          ctx.moveTo(this.offsetX, this.offsetY + y * gs);
+          ctx.lineTo(this.offsetX + this.cols * gs, this.offsetY + y * gs);
+          ctx.stroke();
+        }
+
+        // 绘制边界
+        ctx.strokeStyle = this.colors.border;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = this.colors.border;
+        ctx.shadowBlur = 10;
+        ctx.strokeRect(
+          this.offsetX - 1.5, this.offsetY - 1.5,
+          this.cols * gs + 3, this.rows * gs + 3
+        );
+        ctx.shadowBlur = 0;
+
+        // 绘制危险区域提示
+        if (this.dangerLevel > 0.5 && this.gameRunning && !this.gamePaused) {
+          ctx.fillStyle = `rgba(255, 71, 87, ${this.dangerLevel * 0.2 * (0.5 + Math.sin(this.pulse * 5) * 0.5)})`;
+          ctx.fillRect(this.offsetX, this.offsetY, this.cols * gs, this.rows * gs);
+        }
+
+        // 绘制障碍物
+        for (const obs of this.obstacles) {
+          this.drawObstacle(obs);
+        }
+        
+        // 绘制传送门
+        for (const pair of this.portalPairs) {
+          this.drawPortal(pair[0]);
+          this.drawPortal(pair[1]);
+        }
+
+        // 绘制食物
+        for (const food of this.foods) {
+          this.drawFood(food);
+        }
+        
+        // 绘制道具
+        for (const p of this.powerups) {
+          this.drawPowerup(p);
+        }
+
+        // 绘制粒子
+        this.drawParticles();
+
+        // 绘制蛇
+        this.drawSnake();
+        
+        // 护盾光环
+        if (this.shieldTime > 0) {
+          this.drawShieldEffect();
+        }
+
+        // 暂停提示
+        if (this.gamePaused && this.gameRunning) {
+          ctx.fillStyle = 'rgba(5, 5, 8, 0.8)';
+          ctx.fillRect(this.offsetX, this.offsetY, this.cols * gs, this.rows * gs);
+          ctx.fillStyle = '#00ffc2';
+          ctx.font = `bold ${gs * 1.5}px Orbitron`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = '#00ffc2';
+          ctx.shadowBlur = 15;
+          ctx.fillText('⏸ 已暂停', this.offsetX + this.cols * gs / 2, this.offsetY + this.rows * gs / 2);
+          ctx.shadowBlur = 0;
+        }
+      }
+      
+      drawObstacle(obs) {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        const x = this.offsetX + obs.x * gs;
+        const y = this.offsetY + obs.y * gs;
+        const padding = 1;
+        
+        ctx.fillStyle = this.colors.obstacle;
+        ctx.fillRect(x + padding, y + padding, gs - padding * 2, gs - padding * 2);
+        
+        ctx.fillStyle = '#555566';
+        ctx.fillRect(x + padding, y + padding, gs - padding * 2, 2);
+      }
+      
+      drawPortal(pair) {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        const x = this.offsetX + pair.x * gs + gs / 2;
+        const y = this.offsetY + pair.y * gs + gs / 2;
+        const pulse = 1 + Math.sin(this.pulse * 3) * 0.2;
+        
+        ctx.shadowColor = this.colors.portal;
+        ctx.shadowBlur = 15;
+        ctx.strokeStyle = this.colors.portal;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, gs / 2 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, gs / 4 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+      
+      drawPowerup(powerup) {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        const x = this.offsetX + powerup.x * gs + gs / 2;
+        const y = this.offsetY + powerup.y * gs + gs / 2;
+        const pulse = 1 + Math.sin(this.pulse * 3) * 0.15;
+        
+        let color, icon;
+        switch(powerup.type) {
+          case 'shield': color = this.colors.shield; icon = '🛡️'; break;
+          case 'speed': color = this.colors.speedBoost; icon = '⚡'; break;
+          case 'bomb': color = this.colors.bomb; icon = '💣'; break;
+          case 'portal': color = this.colors.portal; icon = '🌀'; break;
+        }
+        
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.font = `${gs * pulse}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(icon, x, y);
+        ctx.shadowBlur = 0;
+      }
+      
+      drawShieldEffect() {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        
+        if (this.snake.length === 0) return;
+        
+        const head = this.snake[0];
+        const x = this.offsetX + head.x * gs + gs / 2;
+        const y = this.offsetY + head.y * gs + gs / 2;
+        const radius = gs * 2 + Math.sin(this.pulse * 4) * 5;
+        
+        ctx.strokeStyle = `rgba(155, 89, 182, ${0.5 + Math.sin(this.pulse * 4) * 0.3})`;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = this.colors.shield;
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      drawFood(food) {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        const x = this.offsetX + food.x * gs + gs / 2;
+        const y = this.offsetY + food.y * gs + gs / 2;
+        
+        const pulse = 1 + Math.sin(this.pulse * 2) * 0.15;
+        const radius = (gs / 2 - 3) * pulse;
+        
+        let color;
+        switch(food.type) {
+          case 'gold': color = this.colors.foodGold; break;
+          case 'blue': color = this.colors.foodBlue; break;
+          default: color = this.colors.food;
+        }
+        
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        
+        // 光点
+        ctx.beginPath();
+        ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fill();
+        
+        ctx.shadowBlur = 0;
+      }
+
+      drawParticles() {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        
+        for (const p of this.particles) {
+          const x = this.offsetX + p.x * gs;
+          const y = this.offsetY + p.y * gs;
+          ctx.beginPath();
+          ctx.arc(x, y, 3 * p.life, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.life;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      drawSnake() {
+        const ctx = this.ctx;
+        const gs = this.gridSize;
+        
+        for (let i = this.snake.length - 1; i >= 0; i--) {
+          const segment = this.snake[i];
+          const x = this.offsetX + segment.x * gs;
+          const y = this.offsetY + segment.y * gs;
+          
+          const ratio = i / this.snake.length;
+          const alpha = 1 - ratio * 0.4;
+          
+          if (i === 0) {
+            // 蛇头
+            ctx.shadowColor = this.colors.snakeHead;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = this.colors.snakeHead;
+            
+            const padding = 1;
+            const headSize = gs - padding * 2;
+            ctx.beginPath();
+            ctx.roundRect(x + padding, y + padding, headSize, headSize, 4);
+            ctx.fill();
+            
+            // 眼睛
+            ctx.shadowBlur = 0;
+            const eyeSize = gs * 0.15;
+            
+            ctx.fillStyle = '#0a0a0f';
+            
+            if (this.direction.x === 1) {
+              ctx.beginPath();
+              ctx.arc(x + gs * 0.7, y + gs * 0.35, eyeSize, 0, Math.PI * 2);
+              ctx.arc(x + gs * 0.7, y + gs * 0.65, eyeSize, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (this.direction.x === -1) {
+              ctx.beginPath();
+              ctx.arc(x + gs * 0.3, y + gs * 0.35, eyeSize, 0, Math.PI * 2);
+              ctx.arc(x + gs * 0.3, y + gs * 0.65, eyeSize, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (this.direction.y === -1) {
+              ctx.beginPath();
+              ctx.arc(x + gs * 0.35, y + gs * 0.3, eyeSize, 0, Math.PI * 2);
+              ctx.arc(x + gs * 0.65, y + gs * 0.3, eyeSize, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.arc(x + gs * 0.35, y + gs * 0.7, eyeSize, 0, Math.PI * 2);
+              ctx.arc(x + gs * 0.65, y + gs * 0.7, eyeSize, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            // 蛇身
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = this.colors.snakeBody;
+            
+            const padding = 1;
+            ctx.beginPath();
+            ctx.roundRect(x + padding, y + padding, gs - padding * 2, gs - padding * 2, 3);
+            ctx.fill();
+            
+            if (i % 2 === 0) {
+              ctx.fillStyle = 'rgba(255,255,255,0.1)';
+              ctx.fillRect(x + padding + 2, y + padding + 2, gs - padding * 2 - 4, 2);
+            }
+            
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    // 启动游戏
+    function initGame() {
+      const game = new SnakeGame();
+      
+      // PC端隐藏虚拟控制键和暂停按钮（使用多种检测方式确保可靠性）
+      const isDesktop = !('ontouchstart' in window) || 
+                        window.matchMedia('(pointer: fine)').matches || 
+                        window.innerWidth >= 1024;
+      if (isDesktop) {
+        const pauseBtn = document.getElementById('pauseBtn');
+        const mobileControls = document.querySelector('.mobile-controls');
+        const gameFooter = document.querySelector('.game-footer');
+        if (pauseBtn) pauseBtn.style.display = 'none';
+        if (mobileControls) mobileControls.style.display = 'none';
+        if (gameFooter) gameFooter.style.display = 'none';
+      }
+      
+      // 立即确保document获得焦点
+      setTimeout(() => {
+        document.body.focus();
+        document.focus();
+        // 如果在iframe中，尝试通知父窗口
+        if (window.parent !== window) {
+          try {
+            window.parent.postMessage({ type: 'gameReady', game: 'snake' }, '*');
+          } catch (e) {}
+        }
+      }, 100);
+      return game;
+    }
+    
+    // 兼容不同加载状态
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initGame);
+    } else {
+      // DOM 已经就绪，立即初始化
+      initGame();
+    }
+    
+    // 确保页面加载后始终保持键盘焦点
+    document.addEventListener('click', () => {
+      document.body.focus();
+    });
+    
+    // 防止失去焦点
+    window.addEventListener('blur', () => {
+      // 延迟恢复焦点
+      setTimeout(() => {
+        document.body.focus();
+      }, 100);
+    });
+  </script>
+</body>
+</html>

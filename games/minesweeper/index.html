@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扫雷 - GAME BOX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Spline Sans', sans-serif;
+      background: #0a0a0f;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #e5e5e5;
+      user-select: none;
+    }
+
+    .game-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+    }
+
+    /* 难度选择 */
+    .difficulty-selector {
+      display: flex;
+      gap: 8px;
+    }
+
+    .diff-btn {
+      background: #1a1a24;
+      border: 1px solid #2a2a3a;
+      color: #9ca3af;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .diff-btn:hover {
+      border-color: #00ffc2;
+      color: #00ffc2;
+    }
+
+    .diff-btn.active {
+      background: linear-gradient(135deg, #00ffc2, #00c9a7);
+      color: #0a0a0f;
+      border-color: #00ffc2;
+    }
+
+    /* 顶部信息栏 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 320px;
+      gap: 16px;
+    }
+
+    .info-panel {
+      background: #1a1a24;
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 80px;
+    }
+
+    .info-label {
+      font-size: 10px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .info-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #00ffc2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .info-value.mines {
+      color: #ff6b6b;
+    }
+
+    /* 笑脸按钮 */
+    .face-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00ffc2, #00c9a7);
+      border: none;
+      font-size: 26px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(0, 255, 194, 0.3);
+    }
+
+    .face-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 25px rgba(0, 255, 194, 0.5);
+    }
+
+    .face-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 游戏棋盘 */
+    .board-container {
+      background: #1a1a24;
+      border: 2px solid #2a2a3a;
+      border-radius: 12px;
+      padding: 8px;
+      position: relative;
+    }
+
+    .board {
+      display: grid;
+      gap: 1px;
+      background: #0a0a0f;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .cell {
+      width: 28px;
+      height: 28px;
+      background: #2a2a3a;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      transition: all 0.1s;
+    }
+
+    .cell:hover:not(.revealed):not(.game-over) {
+      background: #3a3a4a;
+    }
+
+    .cell.revealed {
+      background: #151520;
+      cursor: default;
+    }
+
+    .cell.flagged {
+      position: relative;
+    }
+
+    .cell.flagged::after {
+      content: "";
+      display: block;
+      width: 12px;
+      height: 12px;
+      background: #ff6b6b;
+      clip-path: polygon(50% 0%, 100% 30%, 100% 70%, 50% 100%, 0% 70%, 0% 30%);
+    }
+
+    .cell.question::after {
+      content: "?";
+      color: #fbbf24;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .cell.mine {
+      background: #1a1a24;
+    }
+
+    .cell.mine::after {
+      content: "💣";
+      font-size: 14px;
+    }
+
+    .cell.wrong-flag::after {
+      content: "✕";
+      color: #ff4444;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .cell.exploded {
+      background: #ff4444 !important;
+    }
+
+    .cell.game-over {
+      cursor: default;
+    }
+
+    /* 数字颜色 - 霓虹风格 */
+    .cell.n1 { color: #00d4ff; }
+    .cell.n2 { color: #00ff88; }
+    .cell.n3 { color: #ff6b6b; }
+    .cell.n4 { color: #aa66ff; }
+    .cell.n5 { color: #ffaa00; }
+    .cell.n6 { color: #00ffcc; }
+    .cell.n7 { color: #ff66cc; }
+    .cell.n8 { color: #888888; }
+
+    /* 游戏结束覆盖层 */
+    .game-over-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 10, 15, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      border-radius: 10px;
+      z-index: 10;
+    }
+
+    .game-over-overlay.show {
+      display: flex;
+    }
+
+    .game-over-icon {
+      font-size: 56px;
+    }
+
+    .game-over-text {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .game-over-text.win {
+      color: #00ffc2;
+      text-shadow: 0 0 20px rgba(0, 255, 194, 0.5);
+    }
+
+    .game-over-text.lose {
+      color: #ff4444;
+      text-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
+    }
+
+    .game-over-stats {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #9ca3af;
+      font-size: 16px;
+    }
+
+    .game-over-stats .score {
+      color: #00ffc2;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .restart-btn {
+      background: linear-gradient(135deg, #00ffc2, #00c9a7);
+      color: #0a0a0f;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(0, 255, 194, 0.3);
+    }
+
+    .restart-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(0, 255, 194, 0.5);
+    }
+
+    /* 控制提示 */
+    .controls-hint {
+      display: flex;
+      gap: 20px;
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .hint-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint-key {
+      background: #2a2a3a;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    /* 响应式 */
+    @media (max-width: 500px) {
+      .cell {
+        width: 22px;
+        height: 22px;
+        font-size: 13px;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .cell {
+        width: 18px;
+        height: 18px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- 难度选择 -->
+    <div class="difficulty-selector">
+      <button class="diff-btn active" data-difficulty="easy">初级</button>
+      <button class="diff-btn" data-difficulty="medium">中级</button>
+      <button class="diff-btn" data-difficulty="hard">高级</button>
+    </div>
+
+    <!-- 顶部信息栏 -->
+    <div class="top-bar">
+      <div class="info-panel">
+        <span class="info-label">剩余</span>
+        <span id="mines-left" class="info-value mines">10</span>
+      </div>
+      <button id="face-btn" class="face-btn">😊</button>
+      <div class="info-panel">
+        <span class="info-label">时间</span>
+        <span id="timer" class="info-value">000</span>
+      </div>
+    </div>
+
+    <!-- 游戏棋盘 -->
+    <div class="board-container">
+      <div id="board" class="board">
+        <!-- 格子由JS生成 -->
+      </div>
+      <div id="game-over-overlay" class="game-over-overlay">
+        <div id="game-over-icon" class="game-over-icon"></div>
+        <div id="game-over-text" class="game-over-text"></div>
+        <div id="game-over-stats" class="game-over-stats">
+          <span>用时: <span id="final-time">0</span>秒</span>
+          <span>得分: <span class="score" id="final-score">0</span></span>
+        </div>
+        <button id="overlay-restart" class="restart-btn">再来一局</button>
+      </div>
+    </div>
+
+    <!-- 控制提示 -->
+    <div class="controls-hint">
+      <div class="hint-item">
+        <span class="hint-key">左键</span>
+        <span>翻开</span>
+      </div>
+      <div class="hint-item">
+        <span class="hint-key">右键</span>
+        <span>标记旗帜</span>
+      </div>
+      <div class="hint-item">
+        <span class="hint-key">双击</span>
+        <span>和弦展开</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const Minesweeper = {
+      // 难度配置
+      difficulties: {
+        easy: { rows: 9, cols: 9, mines: 10 },
+        medium: { rows: 16, cols: 16, mines: 40 },
+        hard: { rows: 16, cols: 30, mines: 99 }
+      },
+      
+      // 游戏状态
+      board: [],
+      revealed: [],
+      flagged: [],
+      questioned: [],
+      mines: [],
+      rows: 9,
+      cols: 9,
+      totalMines: 10,
+      minesLeft: 10,
+      gameStarted: false,
+      gameOver: false,
+      firstClick: true,
+      timer: 0,
+      timerInterval: null,
+      score: 0,
+      isMouseDown: false,
+      lastClickTime: 0,  // 用于检测双击
+      lastClickCell: null,
+
+      // 初始化
+      init() {
+        this.bindEvents();
+        this.newGame('easy');
+      },
+
+      // 绑定事件
+      bindEvents() {
+        // 难度按钮
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.newGame(btn.dataset.difficulty);
+          });
+        });
+
+        // 笑脸按钮
+        document.getElementById('face-btn').addEventListener('click', () => {
+          const diff = document.querySelector('.diff-btn.active').dataset.difficulty;
+          this.newGame(diff);
+        });
+
+        // 覆盖层重新开始
+        document.getElementById('overlay-restart').addEventListener('click', () => {
+          const diff = document.querySelector('.diff-btn.active').dataset.difficulty;
+          this.newGame(diff);
+        });
+
+        // ESC键重置
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            const diff = document.querySelector('.diff-btn.active').dataset.difficulty;
+            this.newGame(diff);
+          }
+        });
+
+        // 棋盘右键菜单
+        document.getElementById('board').addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+        });
+
+        // 鼠标松开
+        document.addEventListener('mouseup', () => {
+          this.isMouseDown = false;
+          if (!this.gameOver) {
+            this.updateFace();
+          }
+        });
+      },
+
+      // 开始新游戏
+      newGame(difficulty) {
+        const config = this.difficulties[difficulty];
+        this.rows = config.rows;
+        this.cols = config.cols;
+        this.totalMines = config.mines;
+        this.minesLeft = config.mines;
+        this.gameStarted = false;
+        this.gameOver = false;
+        this.firstClick = true;
+        this.timer = 0;
+        this.score = 0;
+        this.lastClickTime = 0;
+        this.lastClickCell = null;
+
+        // 清除计时器
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+
+        // 初始化数据
+        this.board = [];
+        this.revealed = [];
+        this.flagged = [];
+        this.questioned = [];
+        this.mines = [];
+
+        for (let r = 0; r < this.rows; r++) {
+          this.board[r] = [];
+          this.revealed[r] = [];
+          this.flagged[r] = [];
+          this.questioned[r] = [];
+          this.mines[r] = [];
+          for (let c = 0; c < this.cols; c++) {
+            this.board[r][c] = 0;
+            this.revealed[r][c] = false;
+            this.flagged[r][c] = false;
+            this.questioned[r][c] = false;
+            this.mines[r][c] = false;
+          }
+        }
+
+        // 更新显示
+        this.updateMinesLeft();
+        this.updateTimer();
+        this.updateFace();
+        this.hideOverlay();
+        this.renderBoard();
+      },
+
+      // 布雷（首次点击后）
+      placeMines(safeRow, safeCol) {
+        let placed = 0;
+        while (placed < this.totalMines) {
+          const r = Math.floor(Math.random() * this.rows);
+          const c = Math.floor(Math.random() * this.cols);
+          
+          // 避开安全区（首次点击周围3x3）
+          const isSafe = Math.abs(r - safeRow) <= 1 && Math.abs(c - safeCol) <= 1;
+          
+          if (!this.mines[r][c] && !isSafe) {
+            this.mines[r][c] = true;
+            placed++;
+          }
+        }
+
+        // 计算每个格子的数字
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (!this.mines[r][c]) {
+              this.board[r][c] = this.countMines(r, c);
+            }
+          }
+        }
+      },
+
+      // 计算周围雷数
+      countMines(row, col) {
+        let count = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = row + dr;
+            const nc = col + dc;
+            if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols && this.mines[nr][nc]) {
+              count++;
+            }
+          }
+        }
+        return count;
+      },
+
+      // 渲染棋盘
+      renderBoard() {
+        const board = document.getElementById('board');
+        board.style.gridTemplateColumns = `repeat(${this.cols}, 1fr)`;
+        board.innerHTML = '';
+
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+            
+            // 左键点击
+            cell.addEventListener('click', (e) => this.handleClick(e));
+            
+            // 右键点击 - 旗帜/问号循环
+            cell.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              this.handleRightClick(e);
+            });
+            
+            // 鼠标按下
+            cell.addEventListener('mousedown', (e) => {
+              this.isMouseDown = true;
+              if (e.button === 0 && !this.gameOver) {
+                this.updateFace('😮');
+              }
+            });
+            
+            // 离开格子
+            cell.addEventListener('mouseleave', () => {
+              if (this.isMouseDown && !this.gameOver) {
+                this.updateFace();
+              }
+            });
+
+            board.appendChild(cell);
+          }
+        }
+      },
+
+      // 处理左键点击
+      handleClick(e) {
+        if (this.gameOver) return;
+        
+        const row = parseInt(e.target.dataset.row);
+        const col = parseInt(e.target.dataset.col);
+
+        if (isNaN(row) || isNaN(col)) return;
+        
+        // 检测双击（和弦操作）- 在已揭开的数字格上双击
+        const now = Date.now();
+        const isDoubleClick = (now - this.lastClickTime < 300) && 
+                              this.lastClickCell && 
+                              this.lastClickCell.row === row && 
+                              this.lastClickCell.col === col;
+        
+        this.lastClickTime = now;
+        this.lastClickCell = { row, col };
+
+        // 如果是双击且该格子是已揭开的数字格，执行和弦操作
+        if (isDoubleClick && this.revealed[row][col] && this.board[row][col] > 0) {
+          this.chordReveal(row, col);
+          return;
+        }
+
+        // 旗帜格子不能翻开
+        if (this.flagged[row][col]) return;
+
+        // 首次点击
+        if (this.firstClick) {
+          this.firstClick = false;
+          this.placeMines(row, col);
+          this.startTimer();
+          this.gameStarted = true;
+        }
+
+        if (this.mines[row][col]) {
+          // 踩雷
+          this.gameOver = true;
+          this.revealAllMines(row, col);
+          this.endGame(false);
+        } else {
+          // 翻开格子
+          this.revealCell(row, col);
+          this.checkWin();
+        }
+      },
+
+      // 处理右键点击 - 三次循环：旗帜 -> 问号 -> 取消
+      handleRightClick(e) {
+        if (this.gameOver) return;
+        
+        const row = parseInt(e.target.dataset.row);
+        const col = parseInt(e.target.dataset.col);
+
+        if (isNaN(row) || isNaN(col)) return;
+        if (this.revealed[row][col]) return;
+
+        const cell = e.target;
+        
+        if (!this.flagged[row][col] && !this.questioned[row][col]) {
+          // 未标记 -> 旗帜
+          this.flagged[row][col] = true;
+          this.minesLeft--;
+          cell.classList.add('flagged');
+        } else if (this.flagged[row][col]) {
+          // 旗帜 -> 问号
+          this.flagged[row][col] = false;
+          this.questioned[row][col] = true;
+          this.minesLeft++;
+          cell.classList.remove('flagged');
+          cell.classList.add('question');
+        } else if (this.questioned[row][col]) {
+          // 问号 -> 取消
+          this.questioned[row][col] = false;
+          cell.classList.remove('question');
+        }
+
+        this.updateMinesLeft();
+      },
+
+      // 翻开格子
+      revealCell(row, col) {
+        if (row < 0 || row >= this.rows || col < 0 || col >= this.cols) return;
+        if (this.revealed[row][col] || this.flagged[row][col]) return;
+
+        this.revealed[row][col] = true;
+        const cell = this.getCell(row, col);
+        cell.classList.add('revealed');
+
+        if (this.board[row][col] > 0) {
+          // 数字格子：根据数字大小给分，数字越大越难发现
+          cell.classList.add(`n${this.board[row][col]}`);
+          cell.textContent = this.board[row][col];
+          this.score += 5 + this.board[row][col] * 5; // 1=10分, 2=15分...8=45分
+        } else {
+          // 空白格子，递归翻开周围格子
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              this.revealCell(row + dr, col + dc);
+            }
+          }
+          this.score += 1; // 空白格子只给1分
+        }
+      },
+
+      // 和弦操作 - 双击数字格
+      // 当周围旗帜数等于数字时，自动展开所有未标记邻格
+      chordReveal(row, col) {
+        if (!this.revealed[row][col] || this.board[row][col] === 0) return;
+
+        // 计算周围标记的旗帜数和未揭开格子
+        let flagCount = 0;
+        let unrevealedCells = [];
+        
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue; // 跳过自己
+            const nr = row + dr;
+            const nc = col + dc;
+            if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
+              if (this.flagged[nr][nc]) flagCount++;
+              if (!this.revealed[nr][nc] && !this.flagged[nr][nc]) {
+                unrevealedCells.push({ r: nr, c: nc });
+              }
+            }
+          }
+        }
+
+        // 只有当旗帜数等于数字时才展开（和弦操作的精髓）
+        if (flagCount === this.board[row][col] && unrevealedCells.length > 0) {
+          for (const cell of unrevealedCells) {
+            if (this.mines[cell.r][cell.c]) {
+              // 踩雷 - 和弦失败
+              this.gameOver = true;
+              this.revealAllMines(cell.r, cell.c);
+              this.endGame(false);
+              return;
+            }
+            this.revealCell(cell.r, cell.c);
+          }
+          this.checkWin();
+        }
+      },
+
+      // 揭示所有雷
+      revealAllMines(clickedRow, clickedCol) {
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const cell = this.getCell(r, c);
+            if (this.mines[r][c]) {
+              cell.classList.add('revealed', 'mine');
+              if (r === clickedRow && c === clickedCol) {
+                cell.classList.add('exploded');
+              }
+            } else if (this.flagged[r][c]) {
+              // 错误标记
+              cell.classList.add('wrong-flag');
+            }
+            cell.classList.add('game-over');
+          }
+        }
+      },
+
+      // 获取格子元素
+      getCell(row, col) {
+        return document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+      },
+
+      // 检查胜利
+      checkWin() {
+        let unrevealed = 0;
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            if (!this.revealed[r][c]) unrevealed++;
+          }
+        }
+
+        if (unrevealed === this.totalMines) {
+          this.gameOver = true;
+          // 自动标记所有雷
+          for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+              if (this.mines[r][c] && !this.flagged[r][c]) {
+                const cell = this.getCell(r, c);
+                cell.classList.add('flagged');
+              }
+            }
+          }
+          this.minesLeft = 0;
+          this.updateMinesLeft();
+          this.endGame(true);
+        }
+      },
+
+      // 游戏结束
+      endGame(win) {
+        this.updateFace(win ? '😎' : '😵');
+        
+        // 所有格子标记为游戏结束
+        document.querySelectorAll('.cell').forEach(cell => {
+          cell.classList.add('game-over');
+        });
+
+        // 停止计时器
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+
+        // 计算最终分数
+        if (win) {
+          // 胜利奖励：完成基础分 + 时间奖励（越快越高）+ 难度奖励
+          const timeBonus = Math.max(0, (300 - this.timer) * 3);
+          const difficultyBonus = this.totalMines * 20;
+          this.score += timeBonus + difficultyBonus;
+          this.sendGameComplete();
+        } else {
+          // 失败：保留已得分数
+          this.sendGameOver();
+        }
+
+        // 显示结束覆盖层
+        const overlay = document.getElementById('game-over-overlay');
+        const icon = document.getElementById('game-over-icon');
+        const text = document.getElementById('game-over-text');
+        const finalTime = document.getElementById('final-time');
+        const finalScore = document.getElementById('final-score');
+
+        overlay.classList.add('show');
+        
+        if (win) {
+          icon.textContent = '🏆';
+          text.textContent = '胜利！';
+          text.className = 'game-over-text win';
+        } else {
+          icon.textContent = '💥';
+          text.textContent = '踩雷了';
+          text.className = 'game-over-text lose';
+        }
+
+        finalTime.textContent = this.timer;
+        finalScore.textContent = this.score;
+      },
+
+      // 隐藏结束覆盖层
+      hideOverlay() {
+        document.getElementById('game-over-overlay').classList.remove('show');
+      },
+
+      // 更新剩余雷数
+      updateMinesLeft() {
+        document.getElementById('mines-left').textContent = this.minesLeft.toString();
+      },
+
+      // 更新计时器
+      updateTimer() {
+        document.getElementById('timer').textContent = this.timer.toString().padStart(3, '0');
+      },
+
+      // 开始计时器
+      startTimer() {
+        if (this.timerInterval) return;
+        this.timerInterval = setInterval(() => {
+          this.timer++;
+          if (this.timer > 999) this.timer = 999;
+          this.updateTimer();
+        }, 1000);
+      },
+
+      // 更新表情
+      updateFace(face = '😊') {
+        document.getElementById('face-btn').textContent = face;
+      },
+
+      // 发送分数
+      sendScore() {
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'score', score: this.score }, '*');
+        }
+      },
+
+      // 游戏结束消息
+      sendGameOver() {
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'gameover', score: this.score }, '*');
+        }
+      },
+
+      // 游戏完成消息
+      sendGameComplete() {
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'complete', score: this.score }, '*');
+        }
+      }
+    };
+
+    // 启动游戏
+    document.addEventListener('DOMContentLoaded', () => {
+      Minesweeper.init();
+    });
+
+    // 监听来自父页面的消息
+    window.addEventListener('message', (event) => {
+      if (event.data.type === 'pause') {
+        if (Minesweeper.timerInterval) {
+          clearInterval(Minesweeper.timerInterval);
+        }
+      } else if (event.data.type === 'resume') {
+        if (Minesweeper.gameStarted && !Minesweeper.gameOver) {
+          Minesweeper.startTimer();
+        }
+      } else if (event.data.type === 'escape') {
+        const diff = document.querySelector('.diff-btn.active').dataset.difficulty;
+        Minesweeper.newGame(diff);
+      }
+    });
+  </script>
+</body>
+</html>

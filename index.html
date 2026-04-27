@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GAME BOX - Welcome</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family+Spline+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+    darkMode: "class",
+    theme: {
+        extend: {
+            colors: {
+                "surface-variant": "#353438", "on-surface-variant": "#b9cbc1",
+                "on-primary-fixed-variant": "#00513c", "secondary-fixed-dim": "#ffabf3",
+                "on-error-container": "#ffdad6", "secondary": "#ffabf3",
+                "tertiary-fixed-dim": "#d1bcff", "inverse-primary": "#006c50",
+                "surface-container-high": "#2a2a2d", "primary-container": "#00ffc2",
+                "on-secondary": "#5b005b", "inverse-on-surface": "#303033",
+                "tertiary-container": "#e9dcff", "error": "#ffb4ab", "tertiary": "#fffeff",
+                "on-tertiary": "#3c0090", "tertiary-fixed": "#e9ddff",
+                "primary-fixed-dim": "#00e1ab", "outline-variant": "#3a4a43",
+                "on-tertiary-fixed-variant": "#5700c9", "on-error": "#690005",
+                "on-primary-fixed": "#002116", "on-secondary-container": "#500050",
+                "primary": "#fbfffa", "on-secondary-fixed-variant": "#810081",
+                "on-surface": "#e4e1e6", "on-primary": "#003828", "secondary-fixed": "#ffd7f5",
+                "surface-dim": "#131316", "surface-container-lowest": "#0e0e11",
+                "surface-tint": "#00e1ab", "on-tertiary-container": "#7727ff",
+                "background": "#131316", "surface": "#131316",
+                "on-secondary-fixed": "#380038", "surface-container-low": "#1b1b1e",
+                "surface-bright": "#39393c", "outline": "#83958c", "inverse-surface": "#e4e1e6",
+                "primary-fixed": "#36ffc4", "secondary-container": "#fe00fe",
+                "error-container": "#93000a", "surface-container-highest": "#353438",
+                "surface-container": "#1f1f22", "on-background": "#e4e1e6",
+                "on-primary-container": "#007255", "on-tertiary-fixed": "#23005b"
+            },
+            borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+            spacing: { "stack-lg": "48px", "margin-desktop": "40px", "unit": "8px", "stack-sm": "12px", "container-max": "1280px", "margin-mobile": "16px", "gutter": "24px", "stack-md": "24px" },
+            fontFamily: { "headline-md": ["Spline Sans"], "headline-lg": ["Spline Sans"], "display-xl": ["Spline Sans"], "body-md": ["Be Vietnam Pro"], "body-lg": ["Be Vietnam Pro"], "label-bold": ["Space Grotesk"] },
+            fontSize: { "headline-md": ["32px", { lineHeight: "36px", fontWeight: "700" }], "headline-lg": ["48px", { lineHeight: "52px", letterSpacing: "-0.02em", fontWeight: "700" }], "display-xl": ["72px", { lineHeight: "76px", letterSpacing: "-0.04em", fontWeight: "800" }], "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }], "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }], "label-bold": ["14px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700" }] }
+        },
+    },
+}
+</script>
+<style>
+.neon-text-glow { text-shadow: 0 0 10px rgba(0, 255, 194, 0.5), 0 0 20px rgba(0, 255, 194, 0.3), 0 0 30px rgba(0, 255, 194, 0.2); }
+.neon-box-glow { box-shadow: 0 0 15px rgba(0, 255, 194, 0.4), inset 0 0 10px rgba(0, 255, 194, 0.2); }
+.glass-panel { background: rgba(42, 42, 45, 0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+.bg-grid-pattern { background-image: linear-gradient(to right, rgba(0, 255, 194, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 255, 194, 0.05) 1px, transparent 1px); background-size: 40px 40px; }
+</style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col antialiased selection:bg-primary-container selection:text-on-primary-container">
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 py-4 max-w-full bg-slate-950/80 backdrop-blur-xl border-b border-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
+<div class="flex items-center gap-8">
+<a href="index.html" class="text-2xl font-black italic text-[#00FFC2] drop-shadow-[0_0_8px_rgba(0,255,194,0.6)]">GAME BOX</a>
+</div>
+</header>
+<main class="flex-grow flex flex-col relative overflow-hidden pt-[80px]">
+<section class="relative flex-grow flex flex-col items-center justify-center px-4 py-20 overflow-hidden">
+<div class="absolute inset-0 bg-grid-pattern opacity-30 z-0"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary-container/10 rounded-full blur-[120px] pointer-events-none z-0"></div>
+<div class="absolute top-1/4 right-1/4 w-[400px] h-[400px] bg-tertiary-container/10 rounded-full blur-[80px] pointer-events-none z-0"></div>
+<div class="relative z-10 flex flex-col items-center text-center gap-stack-md max-w-container-max w-full">
+<h1 class="italic font-black text-[80px] leading-none md:text-[110px] text-primary-container neon-text-glow uppercase tracking-tighter drop-shadow-2xl mb-4">GAME BOX</h1>
+<p class="font-headline-md text-on-surface max-w-2xl text-balance mb-8">随时随地，即时游玩。终极街机体验。</p>
+<a class="group relative inline-flex items-center justify-center px-12 py-6 font-label-bold text-surface-dim bg-gradient-to-r from-primary-container to-primary-fixed-dim rounded-full overflow-hidden transition-all duration-300 hover:scale-[1.05] neon-box-glow active:scale-[0.98]" href="home.html">
+<span class="relative z-10 text-xl tracking-widest flex items-center gap-2">开始游戏 <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">arrow_forward</span></span>
+<div class="absolute inset-0 bg-white/20 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+</a>
+</div>
+</section>
+</main>
+<footer class="w-full py-8 px-6 flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-950/90 border-t border-white/5 relative z-20">
+<div class="flex items-center gap-2">
+<span class="text-lg font-black text-white">GAME BOX</span>
+<span class="font-['Spline_Sans'] text-xs uppercase tracking-widest text-[#00FFC2]">© 2024 GAME BOX - 释放你的街机激情</span>
+</div>
+<nav class="flex flex-wrap items-center justify-center gap-4 md:gap-8">
+<a class="font-['Spline_Sans'] text-xs uppercase tracking-widest text-slate-500 hover:text-[#00FFC2] transition-colors duration-300" href="#">隐私政策</a>
+<a class="font-['Spline_Sans'] text-xs uppercase tracking-widest text-slate-500 hover:text-[#00FFC2] transition-colors duration-300" href="#">服务条款</a>
+<a class="font-['Spline_Sans'] text-xs uppercase tracking-widest text-slate-500 hover:text-[#00FFC2] transition-colors duration-300" href="#">帮助与支持</a>
+</nav>
+</footer>
+</body>
+</html>
